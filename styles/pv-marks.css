@@ -1,0 +1,305 @@
+/* page view: blocks, structure and difference marks (package B) */
+
+/* ---------- blocks and typography (P1-4, P0-5) ---------- */
+.pv-p,
+.pv-li,
+.pv-h,
+.pv-cell,
+.pv-ghost-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pv-p,
+.pv-li,
+.pv-ghost {
+  margin: 0 0 0.8em;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.pv-h {
+  margin: 1.4em 0 0.55em;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.pv-title-h {
+  font-size: 28px;
+  font-weight: 700;
+}
+.pv-h2 {
+  font-size: 22px;
+}
+.pv-h3 {
+  font-size: 18px;
+}
+.pv-h4 {
+  font-size: 16px;
+}
+.pv-li {
+  position: relative;
+  padding-inline-start: calc(1.4em + var(--pv-lvl, 0) * 1.4em);
+}
+.pv-li::before {
+  content: '•';
+  position: absolute;
+  inset-inline-start: calc(0.35em + var(--pv-lvl, 0) * 1.4em);
+  color: var(--ink-3);
+}
+
+/* Arabic: the article (shell) carries .pv-rtl; single RTL blocks in a mixed document follow their own direction. */
+.pv-rtl {
+  font-family: var(--font-ar);
+}
+.pv-rtl :is(.pv-p, .pv-li, .pv-ghost),
+:is(.pv-p, .pv-li, .pv-cell, .pv-h, .pv-ghost-text):dir(rtl) {
+  font-family: var(--font-ar);
+}
+.pv-rtl :is(.pv-p, .pv-li, .pv-ghost) {
+  font-size: 17px;
+  line-height: 1.85;
+}
+
+/* table cells: a run of cells reads as a small grid of boxes */
+.pv-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0.2em 0 1em;
+}
+.pv-cell {
+  position: relative;
+  min-width: 3em;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pv-cells > .pv-ghost {
+  margin: 0;
+}
+
+/* "Page N" markers */
+.pv-pagebreak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 1.6em 0 1em;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pv-pagebreak::before,
+.pv-pagebreak::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line-2);
+}
+
+/* ---------- the change bar at the start of a changed block (P1-1) ---------- */
+.pv-bar {
+  position: relative;
+  --pv-bar: var(--red-line);
+}
+.pv-bar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0.15em;
+  inset-inline-start: -14px;
+  border-inline-start: 2px solid var(--pv-bar);
+  pointer-events: none;
+}
+.pv-cell.pv-bar::after {
+  inset-block: -1px;
+  inset-inline-start: -1px;
+  border-inline-start-width: 3px;
+}
+.pv-bar-check {
+  --pv-bar: var(--amber);
+}
+.pv-bar-quiet {
+  --pv-bar: var(--ink-3);
+}
+.pv-bar-quiet[data-g='false_alarm']::after {
+  border-inline-start-style: dashed;
+}
+.pv-bar-check.pv-off {
+  --pv-bar: var(--red-line);
+}
+
+/* "Needs fix" tag in the margin (the state is also in the mark's aria-label) */
+.pv-tag {
+  position: absolute;
+  top: 0.35em;
+  inset-inline-end: -74px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--red-bg);
+  color: var(--red);
+  font-size: 10.5px;
+  font-weight: 650;
+  font-style: normal;
+  line-height: 1.6;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.pv-cell .pv-tag {
+  position: static;
+  margin-inline-start: 6px;
+}
+@media (max-width: 700px) {
+  .pv-tag {
+    position: static;
+    margin-inline-start: 6px;
+    vertical-align: 1px;
+  }
+}
+
+/* ---------- marks ---------- */
+.pv-mark {
+  cursor: pointer;
+  border-radius: 3px;
+}
+.pv-mark:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.pv-cur:not(:focus-visible) {
+  outline: 1.5px solid var(--ink-3);
+  outline-offset: 2px;
+}
+
+/* inserted / changed words, and whole extra paragraphs: tone colours */
+.pv-real .pv-ins,
+.pv-fixed .pv-ins,
+.pv-whole.pv-real,
+.pv-whole.pv-fixed,
+.pv-off .pv-ins,
+.pv-whole.pv-off {
+  background: var(--red-bg);
+  color: var(--red);
+  box-shadow: inset 0 -1.5px 0 var(--red-line);
+}
+.pv-check:not(.pv-off) .pv-ins,
+.pv-whole.pv-check:not(.pv-off) {
+  background: var(--amber-bg);
+  color: var(--amber);
+  box-shadow: inset 0 -1.5px 0 var(--amber);
+}
+.pv-quiet .pv-ins,
+.pv-whole.pv-quiet {
+  background: var(--gap-bg);
+  /* --ink-3 on --gap-bg is under 4.5:1; the underline keeps --ink-3 */
+  color: var(--ink-2);
+  box-shadow: inset 0 -1.5px 0 var(--ink-3);
+}
+.pv-ins {
+  border-radius: 2px;
+}
+.pv-ws {
+  padding: 0 1px;
+  font-weight: 700;
+}
+.pv-tick {
+  color: var(--ink-3);
+  font-size: 0.85em;
+}
+
+/* missing words inside a line (P0-4) */
+.pv-miss-in {
+  margin: 0 2px;
+  color: var(--red);
+  font-size: 0.82em;
+  text-decoration: underline dashed var(--red-line);
+  text-underline-offset: 3px;
+}
+.pv-check:not(.pv-off) .pv-miss-in {
+  color: var(--amber);
+  text-decoration-color: var(--amber);
+}
+.pv-quiet .pv-miss-in {
+  color: var(--ink-3);
+  text-decoration-color: var(--ink-3);
+}
+
+/* format-only matches (P0-6): not a difference, a dotted underline only */
+.pv-fmt {
+  text-decoration: underline dotted var(--ink-3);
+  text-underline-offset: 3px;
+}
+
+/* missing paragraphs: ghost with a dashed outline (P0-4) */
+.pv-ghost {
+  padding: 6px 12px;
+  border: 1px dashed var(--red-line);
+  border-radius: 4px;
+  color: var(--ink-3);
+}
+.pv-ghost:has(.pv-check:not(.pv-off)) {
+  border-color: var(--amber);
+}
+.pv-ghost:has(.pv-quiet) {
+  border-color: var(--ink-3);
+}
+.pv-ghost-mark {
+  display: block;
+}
+.pv-ghost-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--red);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  unicode-bidi: isolate;
+}
+.pv-check:not(.pv-off) .pv-ghost-label {
+  color: var(--amber);
+}
+.pv-quiet .pv-ghost-label {
+  color: var(--ink-3);
+}
+.pv-ghost-text {
+  display: block;
+}
+.pv-ghost-h1 .pv-ghost-text {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.pv-ghost-h2 .pv-ghost-text {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.pv-ghost-h3 .pv-ghost-text {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.pv-ghost-h4 .pv-ghost-text {
+  font-size: 16px;
+  font-weight: 650;
+}
+.pv-ghost-cell {
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 4px 9px;
+}
+.pv-more {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pv-more:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

@@ -1,0 +1,571 @@
+/* page view: the one detail card (peek on hover, pinned on click / Enter, bottom sheet on small or touch screens).
+   Layout: a head (status pill in the tone, AI verdict as text, page), the comparison (approved vs checked side,
+   label above each text), the AI reason, and, when pinned, one row of actions. */
+.pv-card {
+  --card-tone: var(--line-2);
+  --card-tone-bg: var(--surface-3);
+  --card-tone-ink: var(--ink-2);
+  position: fixed;
+  z-index: 55; /* above the page view (50), below the toast (60) */
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: 50vh;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: start;
+  cursor: auto;
+  user-select: text;
+}
+[data-theme='dark'] .pv-card {
+  background: var(--surface-2);
+}
+
+.pv-card-t-real,
+.pv-card-t-fixed {
+  --card-tone: var(--red-line);
+  --card-tone-bg: var(--red-bg);
+  --card-tone-ink: var(--red);
+}
+.pv-card-t-check {
+  --card-tone: var(--amber);
+  --card-tone-bg: var(--amber-bg);
+  --card-tone-ink: var(--amber);
+}
+.pv-card-t-quiet {
+  --card-tone: var(--gap-line);
+  --card-tone-bg: var(--gap-bg);
+  --card-tone-ink: var(--ink-2);
+}
+.pv-card-t-fmt {
+  --card-tone: var(--cyan-ink);
+  --card-tone-bg: var(--fmt-bg);
+  --card-tone-ink: var(--ink-2);
+}
+
+/* ---- head ---- */
+.pvc-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px 0 16px;
+}
+.pv-card-peek .pvc-head {
+  padding-right: 16px;
+}
+.pvc-tags {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pvc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--card-tone-bg);
+  color: var(--card-tone-ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pvc-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--card-tone);
+}
+/* the AI verdict: plain text, the severity in its colour */
+.pvc-verdict {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.pvc-sev {
+  font-weight: 700;
+}
+.pvc-sev-high {
+  color: var(--red);
+}
+.pvc-sev-medium {
+  color: var(--amber);
+}
+/* the peek's decision: a small chip (the pinned card shows it on the buttons) */
+.pvc-marked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pvc-marked .pvc-ico {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.pvc-marked-fix {
+  background: var(--red-bg);
+  color: var(--red);
+}
+.pvc-marked-ok {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.pvc-meta {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.pvc-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.pvc-x svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.pvc-x:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+/* ---- body: scrolls when the card is capped ---- */
+.pvc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 14px;
+}
+
+/* the comparison: two labelled texts on a quiet panel, approved on top, each label above its text */
+.pvc-cmp {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+[data-theme='dark'] .pvc-cmp {
+  background: var(--surface);
+}
+.pvc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px 10px;
+}
+.pvc-side + .pvc-side {
+  border-top: 1px solid var(--line);
+}
+.pvc-side dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.pvc-side dd {
+  margin: 0;
+  min-width: 0;
+}
+.pvc-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.pvc-text:dir(rtl) {
+  font-family: var(--font-ar);
+  line-height: 1.8;
+}
+.pvc-none {
+  color: var(--ink-3);
+  font-style: italic;
+}
+.pvc-text mark {
+  color: inherit;
+  border-radius: 2px;
+  padding: 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* approved text the checked side lacks: bold with a grey underline, no fill, so the tone marks lead */
+.pvc-text .pvc-gap {
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--ink-3);
+  font-weight: 650;
+}
+/* what the checked side shows instead: in the card's tone */
+.pvc-text .pvc-ins {
+  background: var(--card-tone-bg);
+  color: var(--card-tone-ink);
+  box-shadow: inset 0 -1.5px 0 var(--card-tone);
+  font-weight: 600;
+}
+.pv-card-t-quiet .pvc-text .pvc-ins,
+.pv-card-t-fmt .pvc-text .pvc-ins {
+  color: var(--ink);
+}
+.pvc-text .pvc-fmt {
+  background: var(--fmt-bg);
+}
+/* a block only one side has: the whole text is the difference */
+.pvc-whole {
+  color: var(--card-tone-ink);
+  text-decoration: underline 1.5px var(--card-tone);
+  text-underline-offset: 3px;
+}
+.pvc-whole-miss {
+  text-decoration-style: dashed;
+}
+.pv-card-t-quiet .pvc-whole,
+.pv-card-t-fmt .pvc-whole {
+  color: var(--ink);
+}
+.pvc-miss {
+  margin: 0 2px;
+  color: var(--card-tone-ink);
+  font-size: 0.85em;
+  text-decoration: underline dashed var(--card-tone);
+  text-underline-offset: 3px;
+}
+
+/* the AI reason: the same badge and quiet heading as the focus view */
+.pvc-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pvc-reason .pvc-ai {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  font-size: 8.5px;
+}
+.pvc-reason-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.pvc-reason-label {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.pvc-reason p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.pvc-reason p:dir(rtl) {
+  font-family: var(--font-ar);
+}
+
+/* peek: a window of the text, clamped */
+.pvc-clamp,
+.pvc-clamp1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pvc-clamp {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.pvc-clamp1 {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.pv-card-peek .pvc-body {
+  overflow: hidden;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+.pvc-hint {
+  flex: none;
+  margin: 0;
+  padding: 0 16px 10px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+/* ---- footer: decide on the left, tools on the right, one row ---- */
+.pvc-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 12px 16px;
+  border-top: 1px solid var(--line);
+  container: pvc-foot / inline-size;
+  flex-wrap: wrap; /* safety: never overlap, even with a wide font */
+  row-gap: 8px;
+}
+/* the floating card keeps one row: Copy is an icon (its name and "Copied" are in aria-label and the tooltip), and
+   Side by side drops its S hint (the tooltip has it) */
+.pv-card:not(.pv-card-sheet) .pvc-copy-label,
+.pv-card:not(.pv-card-sheet) .pvc-k-s {
+  display: none;
+}
+.pvc-decide {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+/* two separate, equal buttons: colour only in the dot, on hover, and when chosen */
+.pvc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pvc-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.pvc-fix .pvc-dot {
+  background: var(--red-line);
+}
+.pvc-ok .pvc-dot {
+  background: var(--green);
+}
+.pvc-btn .pvc-ico {
+  stroke-width: 2.2;
+}
+.pvc-fix:hover {
+  border-color: var(--red-line);
+  background: var(--red-bg);
+}
+.pvc-ok:hover {
+  border-color: var(--green);
+  background: var(--green-bg);
+}
+/* chosen: filled, with a tick; the other button stays to change the decision in one click */
+.pvc-fix.pvc-on {
+  border-color: var(--red-line);
+  background: var(--red-bg);
+  color: var(--red);
+}
+.pvc-ok.pvc-on {
+  border-color: var(--green);
+  background: var(--green-bg);
+  color: var(--green);
+}
+.pvc-decided .pvc-btn:not(.pvc-on) {
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.pvc-decided .pvc-k {
+  display: none;
+}
+.pvc-undo {
+  flex: none;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline 1px var(--line-2);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pvc-undo:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.pvc-tools {
+  display: flex;
+  flex: 1 0 auto;
+  margin-left: auto;
+  justify-content: flex-end;
+  gap: 0;
+  min-width: 0;
+}
+.pvc-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pvc-tool:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.pvc-copied,
+.pvc-copied:hover {
+  color: var(--green);
+}
+.pvc-ico {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* every key hint looks the same, whatever button it sits in */
+.pv-card .pvc-k {
+  font-size: 10.5px;
+  padding: 0 5px;
+  line-height: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+.pv-card-actions button:focus-visible,
+.pvc-x:focus-visible {
+  outline: 2px solid var(--brand-fg);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 2;
+}
+/* a narrow card drops the key hints first, then the Copy label (the button keeps its accessible name) */
+@container pvc-foot (max-width: 404px) {
+  .pv-card .pvc-k {
+    display: none;
+  }
+}
+/* no keyboard hints where there is no keyboard to speak of */
+@media (hover: none) {
+  .pv-card .pvc-k {
+    display: none;
+  }
+}
+
+/* ---- small or touch screens: the pinned card is a bottom sheet ---- */
+.pv-card-sheet {
+  inset: auto 0 0 0;
+  width: auto;
+  max-width: none;
+  max-height: 60vh;
+  border-width: 1px 0 0;
+  border-radius: 16px 16px 0 0;
+  font-size: 14px;
+}
+.pv-card-sheet .pvc-head {
+  padding-top: 16px;
+}
+.pv-card-sheet .pvc-k {
+  display: none;
+}
+.pv-card-sheet .pvc-x {
+  width: 40px;
+  height: 40px;
+  margin: -8px -4px;
+}
+/* the sheet's footer stays put under the scrolling body: the two decisions as one full-width row, then the tools */
+.pv-card-sheet .pvc-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 12px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.pv-card-sheet .pvc-decide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pv-card-sheet .pvc-decided {
+  grid-template-columns: 1fr 1fr auto;
+}
+.pv-card-sheet .pvc-btn {
+  justify-content: center;
+  height: 48px;
+  font-size: 14.5px;
+}
+.pv-card-sheet .pvc-undo {
+  height: 48px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.pv-card-sheet .pvc-tools {
+  justify-content: center;
+  gap: 8px;
+}
+.pv-card-sheet .pvc-tool {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+
+/* while a bottom sheet is open, the toast sits above it so it never covers the sheet's buttons */
+body.pv-sheet-open .toast {
+  bottom: calc(var(--pv-sheet-h, 60vh) + 12px);
+}
+
+/* while a card is pinned (not a sheet) the toast sits at the top, clear of the card's buttons */
+body.pv-card-pinned:not(.pv-sheet-open) .toast {
+  top: 16px;
+  bottom: auto;
+}

@@ -1,0 +1,248 @@
+/* ---------- page view: the checked side as one continuous page ---------- */
+
+/* Workspace wraps sidebar, scrim and main in this (inert while the page view is open); it adds no box. */
+.pv-inert-wrap {
+  display: contents;
+}
+
+.pv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* top bar: title, legend, counter and nav, close; a second line for filters, scope and the hint */
+.pv-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 4px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line-2);
+  background: var(--surface);
+}
+.pv-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 32ch;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-legend {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.pv-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.pv-leg-note {
+  color: var(--ink-3);
+  font-style: italic;
+}
+.pv-leg-short {
+  display: none;
+}
+.pv-sw {
+  flex: none;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--ink-3);
+}
+.pv-sw-real,
+.pv-sw-fixed,
+.pv-sw-off {
+  background: var(--red);
+}
+.pv-sw-check:not(.pv-sw-off) {
+  background: var(--amber);
+}
+.pv-sw-quiet {
+  background: repeating-linear-gradient(to bottom, var(--ink-3) 0 3px, transparent 3px 5px);
+}
+.pv-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.pv-pos {
+  min-width: 64px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.pv-showing {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.pv-showing span + span::before {
+  content: '·';
+  margin-inline-end: 14px;
+  color: var(--ink-3);
+}
+.pv-hint {
+  flex: 1 1 100%;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.pv-hint-touch {
+  display: none;
+}
+@media (hover: none) {
+  .pv-hint-hover {
+    display: none;
+  }
+  .pv-hint-touch {
+    display: block;
+  }
+}
+
+/* the page */
+.pv-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 32px 16px 80px;
+}
+.pv-scroll:focus,
+.pv-scroll:focus-visible {
+  /* focused on open only so PgDn/arrows scroll; marks carry the visible focus ring */
+  outline: none;
+}
+.pv-paper {
+  max-width: 816px;
+  margin: 0 auto;
+  padding: 72px 80px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+/* chunks: the browser skips layout and paint of chunks far from the viewport (find-in-page still works) */
+.pv-chunk {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1200px;
+  /* content-visibility turns on paint containment: widen the chunk into the paper's margin so the change bar,
+     the margin "Needs fix" tag and the focus outline are not clipped */
+  margin-inline: -80px;
+  padding-inline: 80px;
+}
+.pv-chunk-wait {
+  content-visibility: visible;
+}
+.pv-loading {
+  max-width: 816px;
+  margin: 12px auto 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* the difference the view opened at */
+.pv-flash {
+  animation: pv-flash 1s ease-out;
+}
+@keyframes pv-flash {
+  0%,
+  60% {
+    outline: 3px solid var(--brand-fg);
+    outline-offset: 3px;
+  }
+  100% {
+    outline: 3px solid transparent;
+    outline-offset: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-flash {
+    animation: none;
+    outline: 3px solid var(--brand-fg);
+    outline-offset: 3px;
+  }
+}
+
+/* the card is position: fixed; its wrapper only carries pointer handlers */
+.pv-card-wrap {
+  display: contents;
+}
+
+/* small screens (P1-8) */
+@media (max-width: 700px) {
+  .pv-top {
+    padding: 8px 16px;
+    column-gap: 10px;
+  }
+  .pv-title {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .pv-legend {
+    column-gap: 10px;
+  }
+  /* hidden visually but still read out (the short count beside it is aria-hidden) */
+  .pv-leg-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .pv-leg-short {
+    display: inline;
+  }
+  .pv-leg-note .pv-leg-full {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+  .pv-leg-note .pv-leg-short {
+    display: none;
+  }
+  .pv-pos {
+    min-width: 0;
+  }
+  .pv-scroll {
+    padding: 12px 8px 64px;
+  }
+  .pv-paper {
+    padding: 28px 16px;
+  }
+  .pv-chunk {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+}
