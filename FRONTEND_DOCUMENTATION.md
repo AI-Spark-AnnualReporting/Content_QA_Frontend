@@ -1,7 +1,7 @@
 # Content QA – Frontend documentation
 
 ## 0. TL;DR
-Next.js App Router app that renders entirely in the browser (as the old Vite app did). Six screens, one API client,
+Next.js App Router app that renders entirely in the browser (as the old Vite app did). Its screens (companies, projects, checks, tickets, quick compare, sign-in), one API client,
 plain CSS. Behaviour, wording, keys and localStorage keys are the same as the Vite version it was ported from.
 
 ## 1. Stack
@@ -14,7 +14,8 @@ app/
 ├── layout.tsx                 # html/body, all CSS (fixed order), theme script, <Providers>
 ├── not-found.tsx              # unknown paths show Companies
 ├── icon.svg
-└── (protected)/               # route group (no URL segment): the future login guard goes in its layout.tsx
+├── (public)/                  # /login, /accept-invite
+└── (protected)/               # route group (no URL segment): layout.tsx is the login guard
     ├── page.tsx               # /
     ├── quick/page.tsx         # /quick
     ├── companies/[coid]/page.tsx
@@ -70,12 +71,13 @@ to `/quick`; a "Mock data" badge shows.
 decisions and notes). Project checks save decisions on the server (`PUT .../triage`).
 
 ## 9. Styling
-Plain CSS files, imported once in `app/layout.tsx` (tokens → base → screens → results → projects → pv-*). Light and
+Plain CSS files, imported once in `app/layout.tsx` (tokens → base → screens → results → projects → pv-* → tickets). Light and
 dark tokens in `tokens.css`. Class names are part of the design; the check card's link `::after` covers the card,
 so never put `filter`/`transform` on it.
 
 ## 10. Keyboard
-Workspace: j/k next/previous, Enter focus, Esc close, f needs fix, x not an issue, p page view. Page view: j/k, f/x,
+Workspace: j/k next/previous, Enter focus, Esc close, f needs fix, x not an issue, p page view, t create ticket
+(project checks, project manager). Page view: j/k, f/x,
 s side by side, Enter/Space pin, Esc unpin/close. Dialogs: Esc and a Tab trap.
 
 ## 11. Build and run
@@ -86,12 +88,31 @@ target is fixed at build time). CI (`.github/workflows/ci.yml`): lint, typecheck
 React Compiler lint rules that flag patterns the ported code relies on are warnings (see `eslint.config.mjs`); the
 code was not changed to satisfy them. `<img>` is used on purpose for the logos (same DOM as before).
 
-## 13. Homes for future features (from the ERD)
+## 13. Sign-in, team and tickets
+- **Session:** the backend sets httpOnly cookies; the frontend holds no token. `contexts/AuthContext.tsx` reads
+  `GET /auth/me` once (`me`: undefined while loading, null when signed out), renews the session every 40 minutes,
+  and `lib/api/client.ts` answers a 401 with one silent `POST /auth/refresh` and the request again; a 401 that stays
+  fires `cqa-signed-out` and the guard (`app/(protected)/layout.tsx`) sends the browser to `/login`. Mock mode skips
+  all of it.
+- **Pages:** `app/(public)/login`, `app/(public)/accept-invite` (`?token=&type=invite|recovery`; after it, a full page
+  load, so the token never stays in the app's links), `/tickets` (mine), `/projects/:pid/tickets`,
+  `/projects/:pid/tickets/:n`.
+- **Roles** (the content accuracy workflow): `pm`, `content`, `frontend` (`client` does not sign in). Company cards,
+  project views and the check view carry `role`; `can(role, 'manage' | 'decide' | 'check' | 'verify' | 'comment')`
+  in `lib/api/auth.ts` hides what a role cannot do (the server refuses it anyway, with its own text). On a check,
+  only the project manager can change decisions (others get a toast).
+- **Team:** `components/members/Members.tsx`, opened from the company page: invite by link (copy, or "Email it") or
+  "Set a password now" (works at once, no email: also for testing alone), change role, set password, new link,
+  remove.
+- **Tickets:** `components/tickets/` (list, ticket, dialogs). Website tickets come from a check: the lens shows
+  "Create ticket" (key T, project manager) or the difference's ticket, and Hand off gets "Create tickets" (the fix
+  list as one ticket with a sub-ticket per item). Content tickets are "New content ticket" on the ticket list. The
+  ticket's buttons come from `TICKET_MOVES` in `lib/vocab.ts` (work / verify / manage). "My tickets" lists what is
+  assigned to you and, for the content team, what waits to be verified. Quick compare has no tickets.
+- Wording lives in `lib/vocab.ts` (`ROLE_TEXT`, `TICKET_STATUS_TEXT`, `TICKET_KIND_TEXT`, `TICKET_MOVES`, `ticketEventText`); styles in
+  `styles/tickets.css` (imported last).
+
+## 14. Homes for future features (from the ERD)
 | Feature | Where |
 |---|---|
-| Login (Supabase Auth) | `app/(public)/login/page.tsx`, `contexts/AuthContext.tsx`, `components/auth/`, `lib/api/auth.ts`, guard in `app/(protected)/layout.tsx` |
-| Members and roles (multi-tenancy) | `components/members/`, `lib/api/members.ts`, `hooks/useMembers.ts` |
-| Tickets, assignees, sign-off | `app/(protected)/projects/[pid]/tickets/`, `components/tickets/`, `lib/api/tickets.ts` |
-| Comments | `components/comments/`, `lib/api/comments.ts` |
-| Audit log | `components/audit/` |
 | External links | `components/links/`, `lib/api/links.ts` |

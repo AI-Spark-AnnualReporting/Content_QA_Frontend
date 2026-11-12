@@ -15,6 +15,7 @@ import '@/styles/projects.css'
 import '@/styles/pv-marks.css'
 import '@/styles/pv-card.css'
 import '@/styles/pv-shell.css'
+import '@/styles/tickets.css'
 import { Providers } from '@/components/providers'
 
 export const metadata: Metadata = { title: 'Content QA' }

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { AppCtx } from '@/contexts/AppContext'
+import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/contexts/ToastContext'
 import { useIsClient } from '@/hooks/useIsClient'
 import { useTheme } from '@/hooks/useTheme'
@@ -37,10 +38,12 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <AppCtx.Provider value={ctx}>
       <ToastProvider>
-        <div className="app">
-          {children}
-          {MOCK && <span className="mock-flag">Mock data</span>}
-        </div>
+        <AuthProvider>
+          <div className="app">
+            {children}
+            {MOCK && <span className="mock-flag">Mock data</span>}
+          </div>
+        </AuthProvider>
       </ToastProvider>
     </AppCtx.Provider>
   )

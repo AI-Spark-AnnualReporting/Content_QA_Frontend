@@ -1,7 +1,9 @@
 import type { CompareResult } from '@/types'
 import { apiUrl, call } from './client'
 import type { JobProgress } from './jobs'
+import type { Role } from './auth'
 import type { Project, ProjectCard } from './projects'
+import type { TicketRef } from './tickets'
 
 export interface CheckSummary {
   differences: number
@@ -44,6 +46,10 @@ export interface CheckView {
   checked_url?: string | null
   against_name: string | null
   result?: CompareResult
+  /** Your role in the project's company. */
+  role?: Role
+  /** Difference key -> its ticket (raised on this check, or on an earlier check of the same file or page). */
+  tickets?: Record<string, TicketRef>
 }
 
 export type CheckInput =

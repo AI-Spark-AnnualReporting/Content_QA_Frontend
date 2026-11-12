@@ -143,3 +143,67 @@ export function nounsFor(k: RightKind): Nouns {
       return { noun: 'draft', where: 'in the draft', miss: 'Missing from draft', extra: 'Extra in draft', head: 'In the draft' }
   }
 }
+
+/* ---------------------------------------------------------------- team and tickets */
+
+export type RoleKey = 'pm' | 'content' | 'frontend' | 'client'
+
+export const ROLE_TEXT: Record<RoleKey, string> = { pm: 'Project manager', content: 'Content team', frontend: 'Frontend team', client: 'Client' }
+
+export const ROLE_HINT: Record<RoleKey, string> = {
+  pm: 'Runs the project: the team, reviewing differences, creating and assigning tickets',
+  content: 'Runs checks, uploads new versions, verifies fixes, works on content tickets',
+  frontend: 'Fixes the website for the tickets assigned to them',
+  client: 'Does not sign in',
+}
+
+export type TicketStatusKey = 'open' | 'in_progress' | 'resolved' | 'closed'
+
+export const TICKET_STATUS_TEXT: Record<TicketStatusKey, string> = {
+  open: 'Open',
+  in_progress: 'In progress',
+  resolved: 'Done, to verify',
+  closed: 'Closed',
+}
+
+export const TICKET_KIND_TEXT: Record<'website' | 'content', string> = { website: 'Website', content: 'Content' }
+
+export const TICKET_PRIORITY_TEXT: Record<'low' | 'medium' | 'high' | 'urgent', string> = { low: 'Low', medium: 'Medium', high: 'High', urgent: 'Urgent' }
+
+/**
+ * The buttons a person sees on a ticket, by its status: "work" for the people assigned (and the project manager),
+ * "verify" for the content team (and the project manager), "manage" for the project manager only. The server
+ * applies the same rules (ticket_service.MOVES).
+ */
+export const TICKET_MOVES: { from: TicketStatusKey; to: TicketStatusKey; label: string; who: 'work' | 'verify' | 'manage' }[] = [
+  { from: 'open', to: 'in_progress', label: 'Start work', who: 'work' },
+  { from: 'open', to: 'resolved', label: 'Mark done', who: 'work' },
+  { from: 'in_progress', to: 'resolved', label: 'Mark done', who: 'work' },
+  { from: 'in_progress', to: 'open', label: 'Back to open', who: 'work' },
+  { from: 'resolved', to: 'closed', label: 'Verified: close', who: 'verify' },
+  { from: 'resolved', to: 'open', label: 'Not fixed: reopen', who: 'verify' },
+  { from: 'closed', to: 'open', label: 'Reopen', who: 'verify' },
+  { from: 'open', to: 'closed', label: 'Close without a fix', who: 'manage' },
+]
+
+const TICKET_EVENT_TEXT: Record<string, string> = {
+  'ticket.created': 'created the ticket',
+  'ticket.edited': 'edited the ticket',
+}
+
+/** One line of a ticket's history, after the person's name. */
+export function ticketEventText(action: string, changes: Record<string, unknown>): string {
+  if (action === 'ticket.status') {
+    const s = changes.status as [TicketStatusKey, TicketStatusKey] | undefined
+    const why = typeof changes.because === 'string' ? ` (${changes.because})` : ''
+    return s ? `moved it from ${TICKET_STATUS_TEXT[s[0]] ?? s[0]} to ${TICKET_STATUS_TEXT[s[1]] ?? s[1]}${why}` : 'changed the status'
+  }
+  if (action === 'ticket.assignees') {
+    const added = (changes.added as string[] | undefined) ?? []
+    const removed = (changes.removed as string[] | undefined) ?? []
+    return [added.length ? `assigned ${added.join(', ')}` : '', removed.length ? `unassigned ${removed.join(', ')}` : ''].filter(Boolean).join('; ') || 'changed who works on it'
+  }
+  if (action === 'ticket.rechecked')
+    return changes.still_there ? 'ran the check: the difference is still there' : `ran the check: the difference is gone${changes.sot_changed ? ' (the source of truth changed since)' : ''}`
+  return TICKET_EVENT_TEXT[action] ?? action
+}

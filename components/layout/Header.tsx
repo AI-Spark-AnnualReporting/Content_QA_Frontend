@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useApp } from '@/contexts/AppContext'
+import { useAuth } from '@/contexts/AuthContext'
 import type { FilesInfo } from '@/lib/result'
 import { href, type Route } from '@/lib/routes'
 import { FileTag, Logo } from '@/components/ui/primitives'
@@ -12,6 +13,8 @@ export interface HandOff {
   exportJson: () => void
   /** All real issues decided: the hand-off is the next step, so the button is primary. */
   ready: boolean
+  /** Project checks only: turn the fix list into tickets. */
+  createTickets?: () => void
 }
 
 export interface Crumb {
@@ -93,6 +96,12 @@ function HandOffMenu({ h, open, setOpen }: { h: HandOff; open: boolean; setOpen:
             <b>Download CSV</b>
             <span>Every difference with labels and your decisions</span>
           </button>
+          {h.createTickets && (
+            <button type="button" role="menuitem" className="menu-item" onClick={pick(h.createTickets)}>
+              <b>Create tickets</b>
+              <span>One ticket for the fix list, a sub-ticket for each item</span>
+            </button>
+          )}
           <div className="menu-sep" />
           <button type="button" role="menuitem" className="menu-item minor" onClick={pick(h.exportJson)}>
             Export JSON (developers)
@@ -100,6 +109,57 @@ function HandOffMenu({ h, open, setOpen }: { h: HandOff; open: boolean; setOpen:
         </div>
       )}
     </>
+  )
+}
+
+/** Who is signed in, and the way out. */
+function UserMenu() {
+  const { me, signOut } = useAuth()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  if (!me) return null
+  const label = me.user.name || me.user.email
+  return (
+    <div className="user-menu" ref={box}>
+      <button type="button" className="user-btn" aria-haspopup="menu" aria-expanded={open} title={me.user.email} onClick={() => setOpen(!open)}>
+        <span className="user-dot" aria-hidden>
+          {label.trim().charAt(0).toUpperCase()}
+        </span>
+        <span className="user-name" dir="auto">
+          {label}
+        </span>
+      </button>
+      {open && (
+        <div role="menu" aria-label="Account" className="menu user-pop">
+          <div className="user-who">
+            <b dir="auto">{label}</b>
+            <span>{me.user.email}</span>
+          </div>
+          <div className="menu-sep" />
+          <Link role="menuitem" className="menu-item" href={href({ name: 'account' })} onClick={() => setOpen(false)}>
+            Account settings
+          </Link>
+          <button type="button" role="menuitem" className="menu-item minor" onClick={() => void signOut()}>
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -112,12 +172,13 @@ export function Header({
 }: {
   crumbs: Crumb[]
   /** Which nav link is the current page. */
-  current: 'companies' | 'quick' | null
+  current: 'companies' | 'quick' | 'tickets' | null
   files?: FilesInfo | null
   onRerun?: (() => void) | null
   handOff?: HandOff | null
 }) {
   const { theme, toggleTheme } = useApp()
+  const { me } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const themeLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
   return (
@@ -180,12 +241,18 @@ export function Header({
         <Link className="nav-btn" href={href({ name: 'companies' })} aria-current={current === 'companies' ? 'page' : undefined}>
           Companies
         </Link>
+        {me && (
+          <Link className="nav-btn" href={href({ name: 'myTickets' })} aria-current={current === 'tickets' ? 'page' : undefined}>
+            My tickets
+          </Link>
+        )}
         <Link className="nav-btn" href={href({ name: 'quick' })} aria-current={current === 'quick' ? 'page' : undefined}>
           Quick compare
         </Link>
         <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}>
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
         </button>
+        <UserMenu />
       </nav>
     </header>
   )

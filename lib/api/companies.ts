@@ -1,4 +1,5 @@
 import { apiUrl, call, json, post } from './client'
+import type { Role } from './auth'
 import type { ProjectCard } from './projects'
 
 /* ---------------------------------------------------------------- companies and projects (stored by the backend) */
@@ -15,6 +16,8 @@ export interface CompanyCard {
   running: number
   last_activity: string
   created: string
+  /** Your role in this company. */
+  role?: Role
 }
 
 export const listCompanies = (signal?: AbortSignal) => call<{ companies: CompanyCard[] }>(apiUrl('/companies'), { signal }).then((r) => r.companies)

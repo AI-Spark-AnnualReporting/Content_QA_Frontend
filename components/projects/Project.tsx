@@ -644,6 +644,12 @@ export function Project({ pid }: { pid: string }) {
                   <dd title={dayTime(p.checks[0].created)}>{ago(p.checks[0].created)}</dd>
                 </>
               )}
+              <dt>Tickets</dt>
+              <dd>
+                <Link className="btn-link" href={href({ name: 'tickets', pid })}>
+                  {p.tickets?.total ? `${nf(p.tickets.open)} open of ${nf(p.tickets.total)}` : 'None yet'}
+                </Link>
+              </dd>
               {kinds.length > 0 && (
                 <>
                   <dt className="proj-wide">Files and pages checked</dt>
@@ -668,6 +674,9 @@ export function Project({ pid }: { pid: string }) {
               <button type="button" className="btn btn-lg" onClick={() => setPending({ t: 'add' })}>
                 Add approved version
               </button>
+              <Link className="btn btn-lg" href={href({ name: 'tickets', pid })}>
+                Tickets{p.tickets?.open ? ` (${nf(p.tickets.open)} open)` : ''}
+              </Link>
             </div>
 
             {/* a project can be deleted only until its first comparison */}

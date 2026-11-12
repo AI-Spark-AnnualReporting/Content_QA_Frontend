@@ -1,4 +1,5 @@
 import { apiUrl, call, json } from './client'
+import type { Role } from './auth'
 import type { Check } from './checks'
 import type { CompanyRef } from './companies'
 
@@ -13,6 +14,8 @@ export interface ProjectCard {
   running: number
   last_activity: string
   created: string
+  /** Main tickets of the project. */
+  tickets?: { open: number; total: number }
 }
 
 export interface Version {
@@ -44,6 +47,9 @@ export interface Project {
   targets: Target[]
   /** Newest first. */
   checks: Check[]
+  tickets?: { open: number; total: number }
+  /** Your role in the project's company. */
+  role?: Role
 }
 
 export const listProjects = (signal?: AbortSignal) => call<{ projects: ProjectCard[] }>(apiUrl('/projects'), { signal }).then((r) => r.projects)

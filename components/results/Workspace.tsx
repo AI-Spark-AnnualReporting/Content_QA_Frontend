@@ -2,7 +2,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { HandOff } from '@/components/layout/Header'
 import { useToast } from '@/contexts/ToastContext'
-import { copyText, csv, download, exportJson, fileStem, fixList, issueText } from '@/lib/export'
+import { copyText, csv, download, exportJson, fileStem, fixList, fixRows, issueText } from '@/lib/export'
 import { nf, plural } from '@/lib/format'
 import { buildItems, foldOf } from '@/lib/items'
 import { buildModel, chipOf, type Model, type RowM } from '@/lib/model'
@@ -16,6 +16,23 @@ import { PageView, type PvPlace } from './PageView'
 import type { RowActions } from './Rows'
 import { titleOf } from '@/lib/labels'
 import { Sidebar, type OutlineEntry, type SecCount, type Verdict } from './Sidebar'
+
+/** Tickets on a project check (quick compare has none). */
+export interface WorkspaceTickets {
+  /** Difference key -> its ticket. */
+  byKey: Record<string, { number: number; key: string; status: 'open' | 'in_progress' | 'resolved' | 'closed' }>
+  href: (n: number) => string
+  /** Raise a ticket from one difference; absent when the reviewer may not create tickets. */
+  onCreate?: (item: TicketItem) => void
+  /** Turn the fix list into one ticket with a sub-ticket per item. */
+  onFixList?: (items: TicketItem[], title: string) => void
+}
+
+export interface TicketItem {
+  diff_key: string
+  title: string
+  description: string
+}
 
 const ALL_ON: Record<ChipKey, boolean> = { real: true, check: true, fa: true, else: true, decided: true }
 const CHIP_ORDER: ChipKey[] = ['real', 'check', 'fa', 'else', 'decided']
@@ -58,6 +75,7 @@ export function Workspace({
   registerHandOff,
   triage: tri,
   storageNote,
+  tickets,
 }: {
   result: CompareResult
   /** Where decisions are kept: this browser (quick compare) or the project on the server. */
@@ -67,6 +85,7 @@ export function Workspace({
   /** False while another screen is shown over the kept result (keys are ignored). */
   active: boolean
   registerHandOff: (h: HandOff | null) => void
+  tickets?: WorkspaceTickets
 }) {
   const toast = useToast()
   const [scoped, setScoped] = useState(true)
@@ -277,9 +296,28 @@ export function Workspace({
   }, [m, decisions, notes])
 
   const reviewDone = counts.chip.real === 0 && counts.chip.check === 0 && m.issues.length > 0
+  /** One difference as a ticket: a short title, and the same text "Copy" gives as the description. */
+  const ticketItem = useCallback(
+    (r: RowM): TicketItem => ({
+      diff_key: r.key,
+      title: `${titleOf(m, r)}${r.page ? ` · p. ${r.page}` : ''}`.slice(0, 200),
+      description: issueText(m, r, notes[r.key]),
+    }),
+    [m, notes],
+  )
+  const onFixList = tickets?.onFixList
+  const ticketKeys = tickets?.byKey
+  const createTickets = useCallback(() => {
+    const rows = fixRows(m, decisions).filter((r) => !ticketKeys?.[r.key])
+    if (!rows.length) {
+      toast(fixRows(m, decisions).length ? 'Every item of the fix list already has a ticket' : 'Nothing to fix')
+      return
+    }
+    onFixList?.(rows.map(ticketItem), `Fix list: ${m.result.scrape?.url ?? m.result.right.label}`.slice(0, 200))
+  }, [m, decisions, ticketKeys, onFixList, ticketItem, toast])
   useEffect(() => {
-    registerHandOff({ copyFixList: () => void copyFix(), downloadCsv, exportJson: downloadJson, ready: reviewDone })
-  }, [registerHandOff, copyFix, downloadCsv, downloadJson, reviewDone])
+    registerHandOff({ copyFixList: () => void copyFix(), downloadCsv, exportJson: downloadJson, ready: reviewDone, createTickets: onFixList ? createTickets : undefined })
+  }, [registerHandOff, copyFix, downloadCsv, downloadJson, reviewDone, onFixList, createTickets])
   useEffect(() => () => registerHandOff(null), [registerHandOff])
 
   const warned = useRef(false)
@@ -321,6 +359,12 @@ export function Workspace({
       } else if ((e.key === 'f' || e.key === 'x') && selPos >= 0) {
         const r = m.rows[selPos]
         if (r?.issue && !decisions[r.key]) decide(selPos, e.key === 'f' ? 'fix' : 'ok')
+      } else if (e.key === 't' && selPos >= 0 && tickets?.onCreate) {
+        const r = m.rows[selPos]
+        if (r?.issue && !tickets.byKey[r.key]) {
+          e.preventDefault()
+          tickets.onCreate(ticketItem(r))
+        }
       }
     }
   })
@@ -441,6 +485,8 @@ export function Workspace({
         onNext={() => move(1)}
         onClose={() => setFocus(false)}
         onRelated={selectPair}
+        ticket={tickets?.byKey[r.key] ? { key: tickets.byKey[r.key].key, status: tickets.byKey[r.key].status, href: tickets.href(tickets.byKey[r.key].number) } : null}
+        onTicket={tickets?.onCreate && !tickets.byKey[r.key] ? () => tickets.onCreate?.(ticketItem(r)) : undefined}
       />
     )
   }

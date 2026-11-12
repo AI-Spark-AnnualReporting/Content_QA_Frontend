@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useMemo, useRef } from 'react'
+import Link from 'next/link'
 import type { AiBlock } from '@/types'
 import { statusLabel, type Model, type RowM } from '@/lib/model'
 import { changes, segments } from '@/lib/segments'
-import { confidenceText, DECISION_TEXT, GROUP, modelLabelText, type Decision } from '@/lib/vocab'
+import { confidenceText, DECISION_TEXT, GROUP, modelLabelText, TICKET_STATUS_TEXT, type Decision, type TicketStatusKey } from '@/lib/vocab'
 import { Spans } from './Rows'
 import { titleOf, verdictText } from '@/lib/labels'
 
@@ -35,6 +36,8 @@ export function Lens({
   onNext,
   onClose,
   onRelated,
+  ticket,
+  onTicket,
 }: {
   m: Model
   r: RowM
@@ -48,6 +51,10 @@ export function Lens({
   onNext: () => void
   onClose: () => void
   onRelated: (pairIndex: number) => void
+  /** Project checks: the ticket this difference already has (a link to it). */
+  ticket?: { key: string; status: TicketStatusKey; href: string } | null
+  /** Project checks: raise a ticket from this difference (absent when the reviewer may not, or there is one). */
+  onTicket?: () => void
 }) {
   const [ls, rs] = useMemo(() => segments(r), [r])
   const ch = useMemo(() => changes(r), [r])
@@ -185,6 +192,17 @@ export function Lens({
             placeholder={decision ? 'Note for the designer (optional)' : 'Decide first, then add a note'}
             title={decision ? undefined : 'Mark it Needs fix or Not an issue to add a note'}
           />
+          {ticket ? (
+            <Link className="btn btn-lens lens-ticket" href={ticket.href} title={`Ticket ${ticket.key}: ${TICKET_STATUS_TEXT[ticket.status]}`}>
+              {ticket.key} · {TICKET_STATUS_TEXT[ticket.status]}
+            </Link>
+          ) : (
+            onTicket && (
+              <button type="button" className="btn btn-lens" title="Raise a ticket from this difference" onClick={onTicket}>
+                Create ticket <span className="kbd">T</span>
+              </button>
+            )
+          )}
           <button type="button" className="btn btn-lens" title="Copy as text for a ticket or email" onClick={onCopy}>
             Copy
           </button>

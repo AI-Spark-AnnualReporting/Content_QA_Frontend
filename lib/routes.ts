@@ -2,7 +2,8 @@ import { SEARCH } from '@/lib/mockMode'
 
 /**
  * The app's routes: / (companies), /companies/:coid (a company's projects), /projects/:pid,
- * /projects/:pid/compare, /projects/:pid/checks/:cid, /quick. `parse` still reads the old hash links (#/projects/...)
+ * /projects/:pid/compare, /projects/:pid/checks/:cid, /projects/:pid/tickets, /projects/:pid/tickets/:n, /tickets
+ * (mine), /login, /accept-invite, /quick. `parse` still reads the old hash links (#/projects/...)
  * so saved bookmarks land on the same screen; `href` returns the path plus the query string the app was opened with
  * (?mock=1...). Project ids are global, so project routes do not carry the company.
  */
@@ -12,6 +13,11 @@ export type Route =
   | { name: 'project'; pid: string }
   | { name: 'compare'; pid: string }
   | { name: 'check'; pid: string; cid: string }
+  | { name: 'tickets'; pid: string }
+  | { name: 'ticket'; pid: string; n: number }
+  | { name: 'myTickets' }
+  | { name: 'login' }
+  | { name: 'account' }
   | { name: 'quick' }
 
 const SEG = '([a-z0-9-]{1,80})'
@@ -43,5 +49,15 @@ export function href(r: Route): string {
       return `/projects/${r.pid}/compare${SEARCH}`
     case 'check':
       return `/projects/${r.pid}/checks/${r.cid}${SEARCH}`
+    case 'tickets':
+      return `/projects/${r.pid}/tickets${SEARCH}`
+    case 'ticket':
+      return `/projects/${r.pid}/tickets/${r.n}${SEARCH}`
+    case 'myTickets':
+      return `/tickets${SEARCH}`
+    case 'login':
+      return `/login${SEARCH}`
+    case 'account':
+      return `/account${SEARCH}`
   }
 }

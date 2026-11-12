@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ApiError, createProject, deleteCompany, getCompany, renameCompany, type CompanyCard, type ProjectCard } from '@/lib/api'
+import { ApiError, can, createProject, deleteCompany, getCompany, renameCompany, type CompanyCard, type ProjectCard } from '@/lib/api'
+import { Members } from '@/components/members/Members'
 import { Confirm, Dialog } from '@/components/ui/dialog'
 import { Dropzone } from '@/components/ui/dropzone'
 import { Header } from '@/components/layout/Header'
@@ -222,6 +223,7 @@ export function Company({ coid }: { coid: string }) {
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [team, setTeam] = useState(false)
   const [busy, setBusy] = useState(false)
   const [delErr, setDelErr] = useState<string | null>(null)
 
@@ -290,28 +292,45 @@ export function Company({ coid }: { coid: string }) {
         <div className="page">
           <div className="page-head">
             <div className="page-head-main">
-              <CompanyName co={co} onRenamed={setCo} />
+              {can(co.role, 'manage') ? (
+                <CompanyName co={co} onRenamed={(c) => setCo({ ...c, role: co.role })} />
+              ) : (
+                <div className="title-row">
+                  <h1 dir="auto">{co.name}</h1>
+                </div>
+              )}
               <p>
                 {list.length === 0
                   ? 'No projects yet. A project is one report in one language: it keeps the approved Word versions and every check made against the source of truth.'
                   : `${plural(list.length, 'project')} · each keeps its approved Word versions and every check made against the source of truth.`}
               </p>
             </div>
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => setCreating(true)}>
-              New project
-            </button>
+            <div className="page-head-actions">
+              <button type="button" className="btn btn-lg" onClick={() => setTeam(true)}>
+                Team
+              </button>
+              {can(co.role, 'manage') && (
+                <button type="button" className="btn btn-primary btn-lg" onClick={() => setCreating(true)}>
+                  New project
+                </button>
+              )}
+            </div>
           </div>
           {list.length === 0 ? (
             <div className="empty card">
               <h2>No projects in {co.name} yet</h2>
               <p>Create one with its approved Word document, then check drafts, PDFs, IDML files and web pages against it.</p>
               <div className="empty-actions">
-                <button type="button" className="btn btn-primary btn-lg" onClick={() => setCreating(true)}>
-                  New project
-                </button>
-                <button type="button" className="btn btn-lg btn-soft" onClick={() => setDeleting(true)}>
-                  Delete company
-                </button>
+                {can(co.role, 'manage') && (
+                  <button type="button" className="btn btn-primary btn-lg" onClick={() => setCreating(true)}>
+                    New project
+                  </button>
+                )}
+                {can(co.role, 'manage') && (
+                  <button type="button" className="btn btn-lg btn-soft" onClick={() => setDeleting(true)}>
+                    Delete company
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -335,6 +354,7 @@ export function Company({ coid }: { coid: string }) {
           )}
         </div>
       </main>
+      {team && <Members coid={coid} company={co.name} onClose={() => setTeam(false)} />}
       {creating && <NewProject coid={coid} onClose={() => setCreating(false)} maxMb={config?.max_upload_mb ?? 50} />}
       {deleting && (
         <Confirm

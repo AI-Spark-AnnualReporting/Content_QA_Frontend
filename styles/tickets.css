@@ -1,0 +1,583 @@
+/* Sign-in, the team dialog and tickets. Built on the tokens and on .card, .fld, .pill, .spill, .dlg. */
+
+/* ---------- form controls the older screens did not need ---------- */
+
+.fld select,
+.fld textarea,
+.team-role,
+.tk-comment-form textarea {
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+.fld select,
+.team-role {
+  height: 42px;
+}
+.fld textarea,
+.tk-comment-form textarea {
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 72px;
+}
+.fld select:focus-visible,
+.fld textarea:focus-visible,
+.team-role:focus-visible,
+.tk-comment-form textarea:focus-visible {
+  outline: 2px solid var(--cyan);
+}
+.page-head-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---------- sign-in ---------- */
+
+.auth {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 32px 16px;
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.auth-card {
+  width: min(420px, 100%);
+  padding: 28px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth-card h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.auth-lead,
+.auth-foot {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.auth-foot {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.auth-foot a {
+  color: var(--brand-fg);
+  font-weight: 600;
+}
+
+/* ---------- who is signed in ---------- */
+
+.user-menu {
+  position: relative;
+}
+.user-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px 0 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  max-width: 200px;
+}
+.user-btn:hover {
+  background: var(--surface-2);
+}
+.user-dot {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand-fg);
+  font-size: 12px;
+  font-weight: 800;
+}
+.user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.user-pop {
+  min-width: 220px;
+}
+.user-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 6px;
+}
+.user-who span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ---------- team ---------- */
+
+.team {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.team-who {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.team-who span {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.team-role {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.team-invite h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.team-fields {
+  grid-template-columns: minmax(0, 1fr) 150px;
+}
+.team-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.link-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--green-bg);
+  color: var(--ink);
+  font-size: 13px;
+}
+.link-box > span {
+  color: var(--ink-2);
+}
+.link-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.link-row input {
+  flex: 1;
+  min-width: 180px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ---------- ticket status and priority ---------- */
+
+.tk-open {
+  color: var(--brand-fg);
+  background: var(--brand-soft);
+}
+.tk-in_progress {
+  color: var(--cyan-ink);
+  background: var(--cyan-bg);
+}
+.tk-resolved {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.tk-closed {
+  color: var(--green);
+  background: var(--green-bg);
+}
+.tk-pri-low {
+  color: var(--ink-3);
+  background: var(--surface-3);
+}
+.tk-pri-high {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.tk-pri-urgent {
+  color: var(--red);
+  background: var(--red-bg);
+}
+.tk-key {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.tk-key-lg {
+  font-size: 15px;
+}
+
+/* ---------- ticket lists ---------- */
+
+.tk-list,
+.tk-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tk-list {
+  overflow: hidden;
+}
+.tk-group + .tk-group,
+.tk-list > .tk-row + .tk-row {
+  border-top: 1px solid var(--line);
+}
+.tk-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  flex-wrap: wrap;
+}
+.tk-row:hover {
+  background: var(--surface-2);
+}
+.tk-row-sub {
+  padding-left: 40px;
+  border-top: 1px dashed var(--line);
+}
+.tk-row-closed .tk-title {
+  color: var(--ink-3);
+}
+.tk-row-link {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.tk-row-link:hover .tk-title {
+  text-decoration: underline;
+}
+.tk-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tk-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.tk-people {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tk-when {
+  color: var(--ink-3);
+  font-size: 12px;
+  min-width: 64px;
+  text-align: right;
+}
+
+/* ---------- one ticket ---------- */
+
+.tk-page .page-head h1 {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.tk-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .tk-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tk-main,
+.tk-side,
+.tk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.tk-main {
+  gap: 24px;
+}
+.tk-card {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tk-card h2,
+.tk-section h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.tk-section h2 .muted {
+  font-weight: 500;
+  font-size: 13px;
+  margin-left: 6px;
+}
+.tk-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tk-desc {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.tk-next .btn {
+  width: 100%;
+  justify-content: center;
+}
+.tk-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.tk-banner {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tk-banner-good {
+  background: var(--green-bg);
+}
+.tk-banner-bad {
+  background: var(--red-bg);
+}
+.tk-history,
+.tk-comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tk-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tk-history li .muted {
+  flex: none;
+  font-size: 12px;
+}
+.tk-comment {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: none;
+}
+.tk-comment-reply {
+  margin-left: 28px;
+}
+.tk-comment-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+}
+.tk-comment-head .muted {
+  font-size: 12px;
+}
+.tk-comment-acts {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.tk-comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- pickers in the ticket dialogs ---------- */
+
+.tk-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tk-pick-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tk-pick-item:has(input:checked) {
+  background: var(--brand-soft);
+  border-color: var(--brand-fg);
+  color: var(--brand-fg);
+}
+.tk-signoff {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.tk-signoff .fld {
+  align-self: stretch;
+}
+.tk-fld-narrow {
+  max-width: 200px;
+}
+
+/* the ticket of a difference, in the lens */
+.lens-ticket {
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.tk-kind-website {
+  color: var(--cyan-ink);
+  background: var(--cyan-bg);
+}
+.tk-kind-content {
+  color: var(--brand-fg);
+  background: var(--brand-soft);
+}
+.tk-pick-role {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* a password field with its show / hide button */
+.pw-field {
+  position: relative;
+  display: flex;
+}
+.pw-field input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 44px;
+}
+.pw-eye {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.pw-eye:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.pw-eye:focus-visible {
+  outline: 2px solid var(--cyan);
+}
+
+/* ---------- account settings ---------- */
+
+.acct {
+  max-width: 640px;
+}
+.acct-card {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.acct-card h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.acct-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
+}
+.acct-teams {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.acct-teams li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.user-pop a.menu-item {
+  text-decoration: none;
+  color: inherit;
+}

@@ -5,6 +5,7 @@ import { ApiError, createCompany, listCompanies, type CompanyCard } from '@/lib/
 import { Dialog } from '@/components/ui/dialog'
 import { Header } from '@/components/layout/Header'
 import { useApp } from '@/contexts/AppContext'
+import { useAuth } from '@/contexts/AuthContext'
 import { ago } from '@/lib/dates'
 import { nf, plural } from '@/lib/format'
 import { useGo } from '@/hooks/useGo'
@@ -92,6 +93,8 @@ function Tile({ co }: { co: CompanyCard }) {
 
 export function Companies() {
   const { config } = useApp()
+  const { me } = useAuth()
+  const canAdd = !!me?.can_create_company
   const [list, setList] = useState<CompanyCard[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
@@ -146,9 +149,11 @@ export function Companies() {
                 {list && list.length > 0 && ` ${plural(list.length, 'company', 'companies')}, ${plural(nProjects, 'project')}.`}
               </p>
             </div>
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => setAdding(true)}>
-              Add company
-            </button>
+            {canAdd && (
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => setAdding(true)}>
+                Add company
+              </button>
+            )}
           </div>
           {oldBackend ? (
             <div role="alert" className="field-err">
@@ -163,11 +168,17 @@ export function Companies() {
           ) : list.length === 0 ? (
             <div className="empty card">
               <h2>No companies yet</h2>
-              <p>Add the client company first, then create its projects with their approved Word documents.</p>
+              <p>
+                {canAdd
+                  ? 'Add the client company first, then create its projects with their approved Word documents.'
+                  : 'You are not on any company’s team yet. Ask an owner or admin of the company to invite you.'}
+              </p>
               <div className="empty-actions">
-                <button type="button" className="btn btn-primary btn-lg" onClick={() => setAdding(true)}>
-                  Add company
-                </button>
+                {canAdd && (
+                  <button type="button" className="btn btn-primary btn-lg" onClick={() => setAdding(true)}>
+                    Add company
+                  </button>
+                )}
                 <Link className="btn btn-lg" href={href({ name: 'quick' })}>
                   Quick compare without a project
                 </Link>

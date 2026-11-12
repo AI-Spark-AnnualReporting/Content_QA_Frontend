@@ -1,28 +1,82 @@
 'use client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CompareError, followJob, getCheck, startCheck, type CheckView as CheckViewT, type JobProgress } from '@/lib/api'
+import { can, CompareError, followJob, getCheck, listTickets, startCheck, type CheckView as CheckViewT, type JobProgress, type TeamPerson, type TicketRef } from '@/lib/api'
+import { TicketDialog, type TicketPreset } from '@/components/tickets/TicketDialog'
+import { href } from '@/lib/routes'
 import { Header, type HandOff } from '@/components/layout/Header'
 import { useToast } from '@/contexts/ToastContext'
 import { failedView, type FailedView } from '@/lib/errors'
 import { advance, newTrack, runInfo, type ProgressTrack } from '@/lib/progress'
 import { filesOf } from '@/lib/result'
 import { useGo } from '@/hooks/useGo'
-import { useServerTriage } from '@/lib/triage'
+import { useServerTriage, type Triage } from '@/lib/triage'
 import type { CompareResult } from '@/types'
 import { Failed } from '@/components/compare/Failed'
 import { Progress } from '@/components/compare/Progress'
-import { Workspace } from '@/components/results/Workspace'
+import { Workspace, type WorkspaceTickets } from '@/components/results/Workspace'
 
 function ServerWorkspace({ pid, cid, result, view, registerHandOff }: { pid: string; cid: string; result: CompareResult; view: CheckViewT; registerHandOff: (h: HandOff | null) => void }) {
-  const triage = useServerTriage(pid, cid, view.triage)
+  const server = useServerTriage(pid, cid, view.triage)
+  const toast = useToast()
+  const mayDecide = can(view.role, 'decide')
+  const triage = useMemo<Triage>(() => {
+    if (mayDecide) return server
+    const refuse = () => toast('Only the project manager reviews differences')
+    return { ...server, set: refuse, setNote: refuse, clear: refuse, setMany: () => (refuse(), () => undefined) }
+  }, [server, mayDecide, toast])
+  const [byKey, setByKey] = useState<Record<string, TicketRef>>(view.tickets ?? {})
+  const [people, setPeople] = useState<TeamPerson[]>([])
+  const [preset, setPreset] = useState<TicketPreset | null>(null)
+  const canTicket = can(view.role, 'manage')
+  /** Open the dialog with the team loaded (who can be assigned, who can sign off). */
+  const open = useCallback(
+    (p: TicketPreset) => {
+      listTickets(pid).then(
+        (r) => {
+          setPeople(r.people)
+          setPreset(p)
+        },
+        (e) => toast(e instanceof Error ? e.message : String(e)),
+      )
+    },
+    [pid, toast],
+  )
+  const tickets = useMemo<WorkspaceTickets>(
+    () => ({
+      byKey,
+      href: (n) => href({ name: 'ticket', pid, n }),
+      onCreate: canTicket ? (item) => open({ ...item, check_id: cid }) : undefined,
+      onFixList: canTicket ? (items, title) => open({ title, check_id: cid, items }) : undefined,
+    }),
+    [byKey, pid, cid, canTicket, open],
+  )
   return (
-    <Workspace
-      result={result}
-      active
-      registerHandOff={registerHandOff}
-      triage={triage}
-      storageNote="Saved with this check in the project, on this computer."
-    />
+    <>
+      <Workspace
+        result={result}
+        active={!preset}
+        registerHandOff={registerHandOff}
+        triage={triage}
+        storageNote="Saved with this check in the project, on this computer."
+        tickets={tickets}
+      />
+      {preset && (
+        <TicketDialog
+          pid={pid}
+          people={people}
+          preset={preset}
+          onClose={() => setPreset(null)}
+          onCreated={(t, skipped) => {
+            setPreset(null)
+            // the new ticket (and its sub-tickets) show on their differences at once
+            const next = { ...byKey }
+            for (const x of [t, ...t.subtickets]) if (x.diff_key) next[x.diff_key] = { number: x.number, key: x.key, status: x.status }
+            setByKey(next)
+            toast(t.subtickets.length ? `${t.key} created with ${t.subtickets.length} sub-tickets${skipped ? ` (${skipped} already had one)` : ''}` : `${t.key} created`)
+          }}
+        />
+      )}
+    </>
   )
 }
 
