@@ -281,7 +281,7 @@ export function Workspace({
   const copyFix = useCallback(async () => {
     const { text, count } = fixList(m, decisions, notes)
     if (!count) {
-      toast('Nothing to fix')
+      toast('Nothing marked “Needs fix” yet')
       return
     }
     const ok = await copyText(text)
@@ -310,7 +310,7 @@ export function Workspace({
   const createTickets = useCallback(() => {
     const rows = fixRows(m, decisions).filter((r) => !ticketKeys?.[r.key])
     if (!rows.length) {
-      toast(fixRows(m, decisions).length ? 'Every item of the fix list already has a ticket' : 'Nothing to fix')
+      toast(fixRows(m, decisions).length ? 'Every item of the fix list already has a ticket' : 'Nothing marked “Needs fix” yet')
       return
     }
     onFixList?.(rows.map(ticketItem), `Fix list: ${m.result.scrape?.url ?? m.result.right.label}`.slice(0, 200))

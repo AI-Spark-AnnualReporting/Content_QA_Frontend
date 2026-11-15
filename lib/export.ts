@@ -15,11 +15,11 @@ export function issueText(m: Model, r: RowM, note: string | undefined): string {
   return lines.join('\n')
 }
 
-/** Real issues not dismissed, plus everything marked "Needs fix", in reading order. */
+/** Only what the PM marked "Needs fix", in reading order (the AI verdict alone never puts an item on it). */
 export function fixRows(m: Model, decisions: Record<string, Decision>): RowM[] {
   return m.issues
     .map((pos) => m.rows[pos])
-    .filter((r) => decisions[r.key] === 'fix' || (r.g === 'real_issue' && decisions[r.key] !== 'ok'))
+    .filter((r) => decisions[r.key] === 'fix')
 }
 
 export function fixList(m: Model, decisions: Record<string, Decision>, notes: Record<string, string>): { text: string; count: number } {

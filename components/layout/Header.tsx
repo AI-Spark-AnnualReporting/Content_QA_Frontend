@@ -90,7 +90,7 @@ function HandOffMenu({ h, open, setOpen }: { h: HandOff; open: boolean; setOpen:
         >
           <button type="button" role="menuitem" className="menu-item" onClick={pick(h.copyFixList)}>
             <b>Copy fix list</b>
-            <span>Real issues and “Needs fix” items as plain text</span>
+            <span>Items you marked “Needs fix”, as plain text</span>
           </button>
           <button type="button" role="menuitem" className="menu-item" onClick={pick(h.downloadCsv)}>
             <b>Download CSV</b>
