@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import {
   addComment,
@@ -23,8 +23,10 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import { ago, dayTime } from '@/lib/dates'
 import { href } from '@/lib/routes'
-import { TICKET_MOVES, TICKET_PRIORITY_TEXT, ticketEventText } from '@/lib/vocab'
-import { KindPill, People, PeoplePicker, PriorityPill, StatusPill } from './parts'
+import { TICKET_MOVES, TICKET_PRIORITY_TEXT, TICKET_STATUS_TEXT, ticketEventText } from '@/lib/vocab'
+import { KindPill, People, PeoplePicker, PriorityPill, StatusTrack } from './parts'
+import { useDifference } from './useDifference'
+import { ChangeLine, WhatToFix } from './WhatToFix'
 import { TicketDialog } from './TicketDialog'
 import { TicketRow } from './Tickets'
 
@@ -176,6 +178,19 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
       .finally(() => setBusy(false))
   }
 
+  const diff = useDifference(pid, t && (t.diff_key || t.subtickets.some((x) => x.diff_key)) ? t.check_id : null)
+  const parentNo = t?.parent ?? null
+  const [parentTitle, setParentTitle] = useState<string | null>(null)
+  useEffect(() => {
+    if (parentNo == null) return
+    const ac = new AbortController()
+    getTicket(pid, parentNo, ac.signal).then(
+      (p) => setParentTitle(p.title),
+      () => undefined,
+    )
+    return () => ac.abort()
+  }, [pid, parentNo])
+
   const crumbs = [
     { label: 'Companies', to: { name: 'companies' as const } },
     ...(project ? [{ label: project.company.name, to: { name: 'company' as const, coid: project.company.id } }] : []),
@@ -204,26 +219,65 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
   /** A website ticket marked done waits for the content team to re-run the check of the same file or page. */
   const toVerify = t.status === 'resolved' && t.kind === 'website' && can(t.role, 'verify')
   const openSubs = t.subtasks.total - t.subtasks.closed
+  const isFixList = t.parent == null && t.subtickets.length > 0
+  const ready = diff.status === 'ready' ? diff : null
+  const row = ready && t.diff_key ? ready.byKey.get(t.diff_key) : undefined
+  const checkHref = t.check_id ? href({ name: 'check', pid, cid: t.check_id }) : null
+  const noun = ready?.m.nouns.noun ?? (t.kind === 'website' ? 'page' : 'document')
+
+  // who acts now, in a sentence, before the buttons
+  const working = t.status === 'open' || t.status === 'in_progress'
+  const names = t.assignees.map((a) => (a.id === uid ? 'you' : a.name))
+  let nextHead: string
+  let nextText: ReactNode = null
+  if (working) {
+    if (assigned) {
+      nextHead = t.status === 'open' ? 'This is yours to fix' : 'You are fixing this'
+      nextText =
+        t.kind === 'website'
+          ? isFixList
+            ? 'Work through the sub-tickets; each one is verified on its own.'
+            : `When the ${noun} reads exactly like the approved text, mark it done. The content team then re-runs the check.`
+          : 'When the new version of the document is uploaded, mark it done.'
+    } else if (!t.assignees.length) {
+      nextHead = 'Nobody is on it yet'
+      nextText = manage ? 'Assign someone so the work can start.' : 'The project manager assigns it.'
+    } else {
+      nextHead = `Waiting on ${names.join(', ')}`
+      nextText = t.status === 'in_progress' ? 'Work has started.' : 'Not started yet.'
+    }
+  } else if (t.status === 'resolved') {
+    nextHead = toVerify ? 'Verify the fix' : can(t.role, 'verify') ? 'Check the new version' : 'Done, waiting to be verified'
+    nextText = toVerify
+      ? 'Re-run the check of the same page or file: if the difference is gone the ticket closes by itself; if it is still there it reopens.'
+      : can(t.role, 'verify')
+        ? 'Close it if the change is in, or reopen it.'
+        : 'The content team re-runs the check. Fixed items close by themselves.'
+  } else {
+    nextHead = 'Closed'
+    nextText = 'Nothing left to do.'
+  }
 
   return (
     <>
       <Header crumbs={crumbs} current={null} />
       <main className="screen">
         <div className="page tk-page">
-          <div className="page-head">
+          <div className="page-head tk-head">
             <div className="page-head-main">
               <div className="title-row">
                 <span className="tk-key tk-key-lg">{t.key}</span>
-                <StatusPill status={t.status} />
                 <KindPill kind={t.kind} />
                 <PriorityPill priority={t.priority} />
+                {isFixList && <span className="pill pill-outline">Fix list</span>}
               </div>
               <h1 dir="auto">{t.title}</h1>
               {t.parent != null && (
-                <p>
-                  Sub-ticket of{' '}
+                <p className="tk-parent">
+                  Part of{' '}
                   <Link className="btn-link" href={href({ name: 'ticket', pid, n: t.parent })}>
                     QA-{t.parent}
+                    {parentTitle ? ` · ${parentTitle}` : ''}
                   </Link>
                 </p>
               )}
@@ -236,6 +290,8 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
               </div>
             )}
           </div>
+
+          <StatusTrack status={t.status} />
 
           {t.recheck && (
             <div className={`tk-banner ${t.recheck.still_there ? 'tk-banner-bad' : 'tk-banner-good'}`} role="status">
@@ -255,21 +311,49 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
 
           <div className="tk-cols">
             <div className="tk-main">
-              <section className="card tk-card">
-                <h2>Description</h2>
-                {t.description ? (
-                  <p className="tk-desc" dir="auto">
-                    {t.description}
-                  </p>
-                ) : (
-                  <p className="muted">No description.</p>
-                )}
-                {t.check_id && (
-                  <Link className="btn-link small" href={href({ name: 'check', pid, cid: t.check_id })}>
-                    Open the check it was raised from
-                  </Link>
-                )}
-              </section>
+              {row && ready && checkHref ? (
+                <>
+                  <WhatToFix m={ready.m} r={row} note={ready.notes[row.key] ?? ''} url={ready.url} label={ready.label} checkHref={checkHref} />
+                  {t.description && (
+                    <details className="tk-raw">
+                      <summary>Ticket text</summary>
+                      <p className="tk-desc" dir="auto">
+                        {t.description}
+                      </p>
+                    </details>
+                  )}
+                </>
+              ) : t.diff_key && diff.status === 'loading' ? (
+                <section className="card tk-fix tk-fix-loading" aria-busy="true">
+                  <span className="tk-fix-eyebrow">What to fix</span>
+                  <span className="tk-skel tk-skel-h" />
+                  <div className="tk-fix-panes">
+                    <span className="tk-skel tk-skel-box" />
+                    <span className="tk-skel tk-skel-box" />
+                  </div>
+                </section>
+              ) : (
+                (t.description || !isFixList) && (
+                  <section className="card tk-card">
+                    <h2>{t.kind === 'content' ? 'Request' : isFixList ? 'About this fix list' : 'Description'}</h2>
+                    {t.diff_key && diff.status !== 'none' && (
+                      <p className="small-hint">The check this came from is no longer available, so this is the text saved with the ticket.</p>
+                    )}
+                    {t.description ? (
+                      <p className="tk-desc" dir="auto">
+                        {t.description}
+                      </p>
+                    ) : (
+                      <p className="muted">No description.</p>
+                    )}
+                    {checkHref && (
+                      <Link className="btn-link small" href={checkHref}>
+                        Open the check it was raised from
+                      </Link>
+                    )}
+                  </section>
+                )
+              )}
 
               {t.parent == null && (t.subtickets.length > 0 || manage) && (
                 <section className="tk-section">
@@ -288,23 +372,50 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
                       </button>
                     )}
                   </div>
+                  {t.subtasks.total > 0 && (
+                    <div className="tk-progress" role="progressbar" aria-valuemin={0} aria-valuemax={t.subtasks.total} aria-valuenow={t.subtasks.closed} aria-label="Sub-tickets closed">
+                      {(['closed', 'resolved', 'in_progress', 'open'] as const).map((s) => {
+                        const k = t.subtickets.filter((x) => x.status === s).length
+                        return k ? <span key={s} className={`tk-progress-${s}`} style={{ flexGrow: k }} title={`${k} ${TICKET_STATUS_TEXT[s].toLowerCase()}`} /> : null
+                      })}
+                    </div>
+                  )}
+                  {t.subtasks.total > 0 && (
+                    <p className="tk-legend">
+                      {(['closed', 'resolved', 'in_progress', 'open'] as const).map((st) => {
+                        const k = t.subtickets.filter((x) => x.status === st).length
+                        return k ? (
+                          <span key={st}>
+                            <i className={`tk-progress-${st}`} aria-hidden />
+                            {k} {TICKET_STATUS_TEXT[st].toLowerCase()}
+                          </span>
+                        ) : null
+                      })}
+                    </p>
+                  )}
                   {t.subtickets.length > 0 && (
                     <ul className="card tk-list">
-                      {t.subtickets.map((s) => (
-                        <TicketRow key={s.id} t={s} pid={pid} />
-                      ))}
+                      {t.subtickets.map((s) => {
+                        const sr = ready && s.diff_key ? ready.byKey.get(s.diff_key) : undefined
+                        return <TicketRow key={s.id} t={s} pid={pid} sub change={sr && ready ? <ChangeLine m={ready.m} r={sr} /> : undefined} />
+                      })}
                     </ul>
                   )}
                 </section>
               )}
 
               <section className="tk-section">
-                <h2>Comments</h2>
-                {t.comments.length === 0 && <p className="muted">No comments yet.</p>}
+                <h2>
+                  Comments {t.comments.length > 0 && <span className="muted">{t.comments.length}</span>}
+                </h2>
+                {t.comments.length === 0 && <p className="muted">No comments yet. Questions about this fix go here.</p>}
                 <ul className="tk-comments">
                   {t.comments.map((c) => (
                     <li key={c.id} className={`card tk-comment ${c.parent ? 'tk-comment-reply' : ''}`}>
                       <div className="tk-comment-head">
+                        <span className="tk-avatar" aria-hidden>
+                          {(c.author?.name ?? '?').charAt(0).toUpperCase()}
+                        </span>
                         <b dir="auto">{c.author?.name ?? 'Someone'}</b>
                         <span className="muted" title={dayTime(c.created)}>
                           {ago(c.created)}
@@ -362,7 +473,7 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
                 </ul>
                 {mayComment && (
                   <form
-                    className="tk-comment-form"
+                    className={`tk-comment-form ${text ? 'tk-comment-form-open' : ''}`}
                     onSubmit={(e) => {
                       e.preventDefault()
                       const body = text.trim()
@@ -371,41 +482,46 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
                       act(() => addComment(pid, n, body))
                     }}
                   >
-                    <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="Write a comment" aria-label="New comment" dir="auto" />
-                    <div className="dlg-actions">
-                      <button type="submit" className="btn btn-primary" disabled={busy || !text.trim()}>
-                        Comment
-                      </button>
-                    </div>
+                    <textarea value={text} onChange={(e) => setText(e.target.value)} rows={text ? 3 : 1} placeholder="Write a comment…" aria-label="New comment" dir="auto" />
+                    {text && (
+                      <div className="dlg-actions">
+                        <button type="button" className="btn btn-sm" onClick={() => setText('')}>
+                          Cancel
+                        </button>
+                        <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !text.trim()}>
+                          Comment
+                        </button>
+                      </div>
+                    )}
                   </form>
                 )}
               </section>
             </div>
 
             <aside className="tk-side">
-              {(moves.length > 0 || toVerify) && (
-                <section className="card tk-card tk-next">
-                  <h2>Next step</h2>
-                  {toVerify && (
-                    <>
-                      <p className="small-hint">
-                        Marked done. Re-run the check of the same page or file: if the difference is gone the ticket closes by itself; if it is still there it reopens.
-                      </p>
-                      {t.check_id && (
-                        <Link className="btn btn-primary btn-lg" href={href({ name: 'check', pid, cid: t.check_id })}>
-                          Open the check to re-run it
-                        </Link>
-                      )}
-                    </>
-                  )}
-                  {moves.map((m, k) => (
-                    <button key={m.to} type="button" className={`btn btn-lg ${k === 0 && !toVerify ? 'btn-primary' : ''}`} disabled={busy} onClick={() => move(m.to)}>
-                      {m.label}
-                    </button>
-                  ))}
-                  {openSubs > 0 && t.status !== 'closed' && <p className="small-hint">{openSubs === 1 ? '1 sub-ticket is' : `${openSubs} sub-tickets are`} still open: this ticket closes when they all are.</p>}
-                </section>
-              )}
+              <section className={`card tk-card tk-next tk-next-${t.status}`}>
+                <span className="tk-fix-eyebrow">Next step</span>
+                <h2>{nextHead}</h2>
+                {nextText && <p className="tk-next-text">{nextText}</p>}
+                {toVerify && checkHref && (
+                  <Link className="btn btn-primary btn-lg" href={checkHref}>
+                    Open the check to re-run it
+                  </Link>
+                )}
+                {moves.map((m, k) => (
+                  <button key={m.to} type="button" className={`btn btn-lg ${k === 0 && !toVerify ? 'btn-primary' : ''}`} disabled={busy} onClick={() => move(m.to)}>
+                    {m.label}
+                  </button>
+                ))}
+                {manage && working && !t.assignees.length && (
+                  <button type="button" className={`btn btn-lg ${moves.length ? '' : 'btn-primary'}`} onClick={() => setDialog('assign')}>
+                    Assign someone
+                  </button>
+                )}
+                {openSubs > 0 && t.status !== 'closed' && (
+                  <p className="small-hint">{openSubs === 1 ? '1 sub-ticket is' : `${openSubs} sub-tickets are`} still open: this ticket closes when they all are.</p>
+                )}
+              </section>
               <section className="card tk-card">
                 <dl className="proj-facts tk-facts">
                   <dt>Working on it</dt>
@@ -421,11 +537,23 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
                   <dd dir="auto">{t.reporter?.name ?? 'Someone'}</dd>
                   <dt>Created</dt>
                   <dd title={dayTime(t.created)}>{ago(t.created)}</dd>
+                  <dt>Updated</dt>
+                  <dd title={dayTime(t.updated)}>{ago(t.updated)}</dd>
+                  {checkHref && (
+                    <>
+                      <dt>From check</dt>
+                      <dd dir="auto">
+                        <Link className="btn-link" href={checkHref}>
+                          {ready?.label ?? 'Open'}
+                        </Link>
+                      </dd>
+                    </>
+                  )}
                 </dl>
               </section>
               <section className="card tk-card">
                 <h2>History</h2>
-                <ul className="tk-history">
+                <ol className="tk-history tk-timeline">
                   {t.history.map((h) => (
                     <li key={h.id}>
                       <span>
@@ -442,7 +570,7 @@ export function TicketView({ pid, n }: { pid: string; n: number }) {
                       </span>
                     </li>
                   ))}
-                </ul>
+                </ol>
               </section>
             </aside>
           </div>

@@ -3,7 +3,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import type { HandOff } from '@/components/layout/Header'
 import { useToast } from '@/contexts/ToastContext'
 import { copyText, csv, download, exportJson, fileStem, fixList, fixRows, issueText } from '@/lib/export'
-import { nf, plural } from '@/lib/format'
+import { nf, plural, short } from '@/lib/format'
 import { buildItems, foldOf } from '@/lib/items'
 import { buildModel, chipOf, type Model, type RowM } from '@/lib/model'
 import type { Triage } from '@/lib/triage'
@@ -15,6 +15,7 @@ import { Lens } from './Lens'
 import { PageView, type PvPlace } from './PageView'
 import type { RowActions } from './Rows'
 import { titleOf } from '@/lib/labels'
+import { changes as changesOf, segments, type Change, type Seg } from '@/lib/segments'
 import { Sidebar, type OutlineEntry, type SecCount, type Verdict } from './Sidebar'
 
 /** Tickets on a project check (quick compare has none). */
@@ -25,13 +26,34 @@ export interface WorkspaceTickets {
   /** Raise a ticket from one difference; absent when the reviewer may not create tickets. */
   onCreate?: (item: TicketItem) => void
   /** Turn the fix list into one ticket with a sub-ticket per item. */
-  onFixList?: (items: TicketItem[], title: string) => void
+  onFixList?: (items: TicketItem[], title: string, alreadyTicketed: number) => void
 }
 
 export interface TicketItem {
   diff_key: string
   title: string
   description: string
+  /** What the fix-list dialog shows of the difference (never sent to the server). */
+  view?: TicketItemView
+}
+
+export interface TicketItemView {
+  /** Row number in the comparison ("#12"). */
+  n: number
+  kind: string
+  severity: string | null
+  where: string
+  /** Column header of the checked side: "On the page", "In the PDF"… */
+  head: string
+  left: Seg[]
+  right: Seg[]
+  changes: Change[]
+  /** Shown in place of the checked text when the approved text is missing there. */
+  missing: string | null
+  /** True when there is no approved text (extra content on the checked side). */
+  extra: boolean
+  reason: string
+  note: string
 }
 
 const ALL_ON: Record<ChipKey, boolean> = { real: true, check: true, fa: true, else: true, decided: true }
@@ -298,22 +320,42 @@ export function Workspace({
   const reviewDone = counts.chip.real === 0 && counts.chip.check === 0 && m.issues.length > 0
   /** One difference as a ticket: a short title, and the same text "Copy" gives as the description. */
   const ticketItem = useCallback(
-    (r: RowM): TicketItem => ({
-      diff_key: r.key,
-      title: `${titleOf(m, r)}${r.page ? ` · p. ${r.page}` : ''}`.slice(0, 200),
-      description: issueText(m, r, notes[r.key]),
-    }),
+    (r: RowM): TicketItem => {
+      const [left, right] = segments(r)
+      const quote = short((r.L ?? r.R ?? '').replace(/\s+/g, ' '), 70)
+      return {
+        diff_key: r.key,
+        // "Wording changed: “Cover starts on…” · p. 3": what and where, readable in a ticket list
+        title: `${titleOf(m, r)}${quote ? `: “${quote}”` : ''}${r.page ? ` · p. ${r.page}` : ''}`.slice(0, 200),
+        description: issueText(m, r, notes[r.key]),
+        view: {
+          n: r.i,
+          kind: titleOf(m, r),
+          severity: r.g === 'real_issue' ? (r.ai?.severity ?? null) : null,
+          where: `${r.sec}${r.page ? ` · p. ${r.page}` : ''}`,
+          head: m.nouns.head,
+          left,
+          right,
+          changes: changesOf(r, 3),
+          missing: r.status === 'only_left' ? (r.elsewhere ? 'Not on this page. It may be on another page of the site.' : m.nouns.miss) : null,
+          extra: r.status === 'only_right',
+          reason: r.ai?.reason ?? (r.elsewhere ? r.reason : ''),
+          note: notes[r.key] ?? '',
+        },
+      }
+    },
     [m, notes],
   )
   const onFixList = tickets?.onFixList
   const ticketKeys = tickets?.byKey
   const createTickets = useCallback(() => {
-    const rows = fixRows(m, decisions).filter((r) => !ticketKeys?.[r.key])
+    const all = fixRows(m, decisions)
+    const rows = all.filter((r) => !ticketKeys?.[r.key])
     if (!rows.length) {
-      toast(fixRows(m, decisions).length ? 'Every item of the fix list already has a ticket' : 'Nothing marked “Needs fix” yet')
+      toast(all.length ? 'Every item of the fix list already has a ticket' : 'Nothing marked “Needs fix” yet')
       return
     }
-    onFixList?.(rows.map(ticketItem), `Fix list: ${m.result.scrape?.url ?? m.result.right.label}`.slice(0, 200))
+    onFixList?.(rows.map(ticketItem), `Fix list: ${m.result.scrape?.url ?? m.result.right.label}`.slice(0, 200), all.length - rows.length)
   }, [m, decisions, ticketKeys, onFixList, ticketItem, toast])
   useEffect(() => {
     registerHandOff({ copyFixList: () => void copyFix(), downloadCsv, exportJson: downloadJson, ready: reviewDone, createTickets: onFixList ? createTickets : undefined })

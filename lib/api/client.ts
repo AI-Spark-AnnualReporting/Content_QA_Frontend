@@ -10,25 +10,67 @@ export const apiUrl = (path: string) => `${API_BASE}${path}`
  * 500 that is not JSON can only come from the proxy: it is read as 502 Bad Gateway, and every message stays as it was.
  */
 export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
-  let res = await fetch(input, init)
-  if (res.status === 401 && !MOCK && !input.includes('/auth/')) {
-    // the session ran out: renew it once (one renewal for all requests waiting on it) and ask again
-    if (await renewSession()) res = await fetch(input, init)
-    if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT))
+  const res = await fetch(input, withToken(init))
+  // the token ran out or was refused: forget it and show the sign-in page (a wrong password at sign-in, or a used
+  // link, is only an error on its own form)
+  if (res.status === 401 && !MOCK && !/\/auth\/(login|accept-invite)$/.test(input)) {
+    setToken(null)
+    window.dispatchEvent(new Event(SIGNED_OUT))
   }
   if (res.status !== 500 || (res.headers.get('content-type') || '').toLowerCase().includes('json')) return res
   return new Response(res.body, { status: 502, statusText: 'Bad Gateway', headers: res.headers })
 }
 
-/** Fired on `window` when a request is refused for good with 401: the app shows the sign-in page. */
+/** Fired on `window` when a request is refused with 401: the app shows the sign-in page. */
 export const SIGNED_OUT = 'cqa-signed-out'
+
+// ---------- the sign-in token (a JWT from /auth/login, kept in this browser as Centriton does) ----------
+
+const TOKEN_KEY = 'cqa_token'
+
+/** The stored sign-in token, or null (none, or storage is blocked). */
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** Keep a new token, or forget it (null). */
+export function setToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* storage blocked: the token lasts for this page only (requests without it get 401) */
+  }
+}
+
+/** The request with `Authorization: Bearer <token>` added, when there is a token and the call sets none itself. */
+function withToken(init?: RequestInit): RequestInit | undefined {
+  const token = getToken()
+  if (!token) return init
+  const headers = new Headers(init?.headers)
+  if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`)
+  return { ...init, headers }
+}
 
 let renewing: Promise<boolean> | null = null
 
-/** A new session from the refresh cookie; false when there is none (sign in again). */
+/** Swap the still-valid token for a fresh one (one renewal for all callers); false when there is none to swap. */
 export function renewSession(): Promise<boolean> {
-  renewing ??= fetch(apiUrl('/auth/refresh'), { method: 'POST' })
-    .then((r) => r.ok, () => false)
+  if (!getToken()) return Promise.resolve(false)
+  renewing ??= apiFetch(apiUrl('/auth/refresh-token'), { method: 'POST' })
+    .then(
+      async (r) => {
+        if (!r.ok) return false
+        const { access_token } = (await r.json()) as { access_token?: string }
+        if (access_token) setToken(access_token)
+        return !!access_token
+      },
+      () => false,
+    )
     .finally(() => {
       renewing = null
     })

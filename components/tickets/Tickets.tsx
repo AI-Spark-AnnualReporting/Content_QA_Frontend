@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { can, getProject, listTickets, myTickets, type Project, type Role, type TeamPerson, type Ticket } from '@/lib/api'
 import { Header } from '@/components/layout/Header'
@@ -15,13 +15,16 @@ import { TicketDialog } from './TicketDialog'
 type Show = 'open' | 'mine' | 'closed' | 'all'
 const SHOW_TEXT: Record<Show, string> = { open: 'Open', mine: 'Assigned to me', closed: 'Closed', all: 'All' }
 
-export function TicketRow({ t, pid, sub, project }: { t: Ticket; pid: string; sub?: boolean; project?: string }) {
+export function TicketRow({ t, pid, sub, project, change }: { t: Ticket; pid: string; sub?: boolean; project?: string; change?: ReactNode }) {
   return (
     <li className={`tk-row ${sub ? 'tk-row-sub' : ''} ${t.status === 'closed' ? 'tk-row-closed' : ''}`}>
       <Link className="tk-row-link" href={href({ name: 'ticket', pid, n: t.number })}>
         <span className="tk-key">{t.key}</span>
-        <span className="tk-title" dir="auto">
-          {t.title}
+        <span className="tk-row-text">
+          <span className="tk-title" dir="auto">
+            {t.title}
+          </span>
+          {change}
         </span>
       </Link>
       <span className="tk-row-meta">

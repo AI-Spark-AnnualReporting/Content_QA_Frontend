@@ -470,6 +470,15 @@
   font-weight: 500;
   cursor: pointer;
 }
+/* .fld input (42px text-field box) must not reach the checkbox */
+.fld .tk-pick-item input {
+  height: auto;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  width: 15px;
+  accent-color: var(--brand);
+}
 .tk-pick-item:has(input:checked) {
   background: var(--brand-soft);
   border-color: var(--brand-fg);
@@ -580,4 +589,796 @@
 .user-pop a.menu-item {
   text-decoration: none;
   color: inherit;
+}
+
+/* ---------- the fix list dialog: the items first, then what every sub-ticket shares ---------- */
+
+.dlg-fix {
+  width: min(820px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dlg-fix .dlg-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 0;
+}
+.fx {
+  gap: 18px;
+}
+.fx-lead {
+  margin-top: -4px;
+}
+.fx-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.fx-sec-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.fx-count {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-fg);
+  font-size: 12px;
+}
+.fx-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--brand-fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fx-link:hover {
+  text-decoration: underline;
+}
+
+.fx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(40vh, 380px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.fx-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.fx-item:first-child {
+  border-top: 0;
+}
+.fx-off {
+  background: transparent;
+}
+.fx-off .fx-main {
+  opacity: 0.45;
+}
+.fx-check {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+}
+.fx-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.fx-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.fx-n {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.fx-kind {
+  font-weight: 700;
+  color: var(--ink);
+}
+.fx-sev {
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.fx-sev-high {
+  color: var(--red);
+  background: var(--red-bg);
+}
+.fx-sev-medium {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.fx-sev-low {
+  color: var(--ink-2);
+  background: var(--surface-3);
+}
+.fx-where {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fx-changes .chg {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.fx-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.fx-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fx-pane .col-label {
+  font-size: 10.5px;
+}
+.fx-txt {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.fx-panes-open .fx-txt {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+}
+.fx-empty {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-style: italic;
+}
+.fx-missing {
+  align-self: flex-start;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--red);
+  padding: 1px 9px;
+  border: 1.5px dashed var(--red-line);
+  border-radius: 6px;
+}
+.fx-reason,
+.fx-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.fx-reason b,
+.fx-note b {
+  margin-right: 4px;
+  color: var(--ink);
+}
+.fx-note {
+  padding: 6px 10px;
+  border-left: 3px solid var(--brand-fg);
+  background: var(--brand-soft);
+  border-radius: 0 8px 8px 0;
+}
+.fx-more {
+  align-self: flex-start;
+  font-size: 12.5px;
+}
+
+.fx-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fx-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 28px;
+  align-items: start;
+}
+.fx-chg-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.fx-add-note {
+  align-self: flex-start;
+}
+.fx-hint {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.fx-seg {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--surface-2);
+}
+.fx-seg-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fx-seg-btn:hover:not(.on) {
+  color: var(--ink);
+}
+.fx-seg-btn.on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.fx-seg-btn.on.fx-pri-high {
+  color: var(--amber);
+}
+.fx-seg-btn.on.fx-pri-urgent {
+  color: var(--red);
+}
+.fx-seg-btn:focus-visible,
+.fx-link:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.fx-warn {
+  font-size: 12.5px;
+  color: var(--amber);
+}
+
+.fx-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -22px;
+  padding: 14px 22px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.fx-foot .dlg-actions {
+  margin: 0 0 0 auto;
+  flex: none;
+}
+.fx-next {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.fx-next b {
+  color: var(--ink-2);
+}
+
+@media (max-width: 720px) {
+  .fx-list {
+    max-height: none;
+  }
+  .fx-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fx-next {
+    display: none;
+  }
+  .fx-panes {
+    grid-template-columns: 1fr;
+  }
+  .fx-where {
+    margin-left: 0;
+    max-width: 100%;
+  }
+  .fx-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fx-foot .dlg-actions {
+    margin: 0;
+  }
+}
+
+/* ---------- one ticket: header, status track ---------- */
+
+.tk-head h1 {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.tk-parent {
+  font-size: 14px;
+}
+.tk-track {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  max-width: 680px;
+}
+.tk-track-step {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.tk-track-step:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  min-width: 16px;
+  margin: 0 10px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.tk-track-step.done::after {
+  background: var(--brand-fg);
+  opacity: 0.6;
+}
+.tk-track-step:last-child {
+  flex: none;
+}
+.tk-track-dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  border: 2px solid var(--line-2);
+  background: var(--surface);
+}
+.tk-track-step.done {
+  color: var(--ink-2);
+}
+.tk-track-step.done .tk-track-dot {
+  border-color: transparent;
+  background: var(--brand-soft);
+  color: var(--brand-fg);
+}
+.tk-track-step.now {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tk-track-step.now .tk-track-dot {
+  border-color: currentColor;
+  box-shadow: 0 0 0 4px var(--brand-soft);
+}
+.tk-track-open .tk-track-dot {
+  color: var(--brand-fg);
+}
+.tk-track-in_progress .tk-track-dot {
+  color: var(--cyan-ink);
+  box-shadow: 0 0 0 4px var(--cyan-bg);
+}
+.tk-track-resolved .tk-track-dot {
+  color: var(--amber);
+  box-shadow: 0 0 0 4px var(--amber-bg);
+}
+.tk-track-step.tk-track-closed .tk-track-dot {
+  color: #fff;
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px var(--green-bg);
+}
+
+/* ---------- what to fix ---------- */
+
+.tk-fix {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border-color: var(--line-2);
+}
+.tk-fix-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-fg);
+}
+.tk-fix-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tk-fix-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.tk-fix-hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.tk-fix-chgs {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tk-fix-chg {
+  font-size: 15px;
+  padding: 8px 14px;
+}
+.tk-fix-now {
+  color: var(--red);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.tk-fix-should {
+  color: var(--green);
+  font-weight: 800;
+}
+.tk-fix-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.tk-fix-tag-miss,
+.tk-fix-tag-extra {
+  padding: 1px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.04em;
+}
+.tk-fix-tag-miss {
+  color: var(--red);
+  border: 1.5px dashed var(--red-line);
+}
+.tk-fix-tag-extra {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+
+.tk-fix-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tk-fix-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.tk-fix-pane-should {
+  border-color: color-mix(in srgb, var(--brand-fg) 35%, var(--line));
+}
+.tk-fix-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tk-fix-pane .col-label {
+  font-size: 10.5px;
+}
+.tk-copy {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-fg);
+}
+.tk-copy:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.tk-fix-txt {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.tk-fix-empty {
+  font-size: 14px;
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.tk-fix-facts {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.tk-fix-facts > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.tk-fix-facts dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.tk-fix-facts dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  min-width: 0;
+}
+.tk-fix-page {
+  color: var(--ink-2);
+}
+.tk-fix-src {
+  font-size: 13px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.tk-fix-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tk-fix-reason {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.tk-fix-note {
+  font-size: 13.5px;
+}
+.tk-fix-link {
+  align-self: flex-start;
+}
+
+.tk-raw {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.tk-raw summary {
+  cursor: pointer;
+  font-weight: 600;
+  width: max-content;
+}
+.tk-raw .tk-desc {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.tk-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
+  background-size: 200% 100%;
+  animation: tk-skel 1.2s ease-in-out infinite;
+}
+.tk-skel-h {
+  height: 26px;
+  width: 55%;
+}
+.tk-skel-box {
+  height: 96px;
+}
+@keyframes tk-skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk-skel {
+    animation: none;
+  }
+}
+
+/* ---------- fix list progress, sub-ticket rows ---------- */
+
+.tk-progress {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-3);
+}
+.tk-progress > span {
+  flex-basis: 0;
+}
+.tk-progress-closed {
+  background: var(--green);
+}
+.tk-progress-resolved {
+  background: var(--amber);
+}
+.tk-progress-in_progress {
+  background: var(--cyan);
+}
+.tk-progress-open {
+  background: var(--line-2);
+}
+.tk-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.tk-chg-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tk-chg-line .chg {
+  padding: 2px 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* ---------- next step, comments, history ---------- */
+
+.tk-next {
+  gap: 10px;
+  border-top: 3px solid var(--brand);
+}
+.tk-next-in_progress {
+  border-top-color: var(--cyan);
+}
+.tk-next-resolved {
+  border-top-color: var(--amber);
+}
+.tk-next-closed {
+  border-top-color: var(--green);
+}
+.tk-next h2 {
+  font-size: 17px;
+}
+.tk-next-text {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.tk-avatar {
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--brand-fg);
+  background: var(--brand-soft);
+}
+.tk-comment-form textarea[rows='1'] {
+  min-height: 44px;
+  resize: none;
+}
+.tk-timeline li {
+  position: relative;
+  padding-left: 16px;
+}
+.tk-timeline li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-2);
+}
+.tk-timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 16px;
+  bottom: -12px;
+  width: 1px;
+  background: var(--line);
+}
+
+@media (max-width: 720px) {
+  .tk-head h1 {
+    font-size: 22px;
+  }
+  .tk-fix {
+    padding: 18px;
+  }
+  .tk-fix-panes {
+    grid-template-columns: 1fr;
+  }
+  .tk-track-label {
+    display: none;
+  }
+  .tk-track-step.now .tk-track-label {
+    display: inline;
+  }
+}
+.tk-legend {
+  margin: -6px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.tk-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tk-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+/* a fix list's own sub-tickets: a plain list in their card, not nested under a main ticket */
+.tk-page .tk-list > .tk-row-sub {
+  padding-left: 16px;
+  border-top: 0;
+}
+/* one column: the next step (what to do) comes before the ticket, the details after it */
+@media (max-width: 900px) {
+  .tk-side {
+    display: contents;
+  }
+  .tk-side > .tk-next {
+    order: -1;
+  }
 }

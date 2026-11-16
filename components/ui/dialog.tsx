@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
 /** A modal dialog: focus moves in (and back out on close), Tab stays inside, Esc and the scrim close it. */
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide, className }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; className?: string }) {
   const box = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   useEffect(() => {
@@ -33,7 +33,7 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`dlg ${wide ? 'dlg-wide' : ''}`}
+        className={`dlg ${wide ? 'dlg-wide' : ''} ${className ?? ''}`}
         onKeyDown={(e) => {
           if (e.key === 'Tab') {
             const f = [...(box.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not([type=hidden]):not(:disabled), textarea') ?? [])]

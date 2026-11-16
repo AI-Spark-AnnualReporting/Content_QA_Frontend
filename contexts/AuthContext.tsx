@@ -1,6 +1,6 @@
 'use client'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { getMe, renewSession, signOut as apiSignOut, SIGNED_OUT, type Me, type Role } from '@/lib/api'
+import { getMe, getToken, renewSession, signOut as apiSignOut, SIGNED_OUT, type Me, type Role } from '@/lib/api'
 import { MOCK } from '@/lib/mockMode'
 
 export interface AuthValue {
@@ -18,7 +18,8 @@ const Ctx = createContext<AuthValue>({ me: undefined, setMe: () => undefined, ro
 
 export const useAuth = () => useContext(Ctx)
 
-/** The session renews itself well before the hour is up, so a save made while the page closes is never refused. */
+/** While the app is open the token is swapped for a fresh one long before its 5 hours are up (a closed tab's token
+ * just runs out, as in Centriton), so a save made while the page closes is never refused. */
 const RENEW_MS = 40 * 60 * 1000
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -27,7 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(() => {
     if (MOCK) return
-    getMe().then(setMe, () => setMe(null))
+    // no token kept in this browser: nobody is signed in, no need to ask
+    const who = getToken() ? getMe() : Promise.resolve(null)
+    who.then(setMe, () => setMe(null))
   }, [])
 
   useEffect(() => {

@@ -63,3 +63,22 @@ export function PeoplePicker({
     </div>
   )
 }
+
+const TRACK: TicketStatus[] = ['open', 'in_progress', 'resolved', 'closed']
+
+/** Where the ticket is in its life: open → in progress → done, to verify → closed. */
+export function StatusTrack({ status }: { status: TicketStatus }) {
+  const at = TRACK.indexOf(status)
+  return (
+    <ol className="tk-track" aria-label={`Status: ${TICKET_STATUS_TEXT[status]}`}>
+      {TRACK.map((s, k) => (
+        <li key={s} className={`tk-track-step ${k < at ? 'done' : k === at ? `now tk-track-${s}` : ''}`} aria-current={k === at ? 'step' : undefined}>
+          <span className="tk-track-dot" aria-hidden>
+            {k < at || (k === at && s === 'closed') ? '✓' : ''}
+          </span>
+          <span className="tk-track-label">{TICKET_STATUS_TEXT[s]}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}

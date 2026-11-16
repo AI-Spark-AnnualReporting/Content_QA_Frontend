@@ -1,7 +1,8 @@
 'use client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { can, CompareError, followJob, getCheck, listTickets, startCheck, type CheckView as CheckViewT, type JobProgress, type TeamPerson, type TicketRef } from '@/lib/api'
+import { can, CompareError, followJob, getCheck, listTickets, startCheck, type CheckView as CheckViewT, type JobProgress, type TeamPerson, type TicketDetail, type TicketRef } from '@/lib/api'
 import { TicketDialog, type TicketPreset } from '@/components/tickets/TicketDialog'
+import { FixListDialog } from '@/components/tickets/FixListDialog'
 import { href } from '@/lib/routes'
 import { Header, type HandOff } from '@/components/layout/Header'
 import { useToast } from '@/contexts/ToastContext'
@@ -46,10 +47,18 @@ function ServerWorkspace({ pid, cid, result, view, registerHandOff }: { pid: str
       byKey,
       href: (n) => href({ name: 'ticket', pid, n }),
       onCreate: canTicket ? (item) => open({ ...item, check_id: cid }) : undefined,
-      onFixList: canTicket ? (items, title) => open({ title, check_id: cid, items }) : undefined,
+      onFixList: canTicket ? (items, title, alreadyTicketed) => open({ title, check_id: cid, items, alreadyTicketed }) : undefined,
     }),
     [byKey, pid, cid, canTicket, open],
   )
+  const created = (t: TicketDetail, skipped: number) => {
+    setPreset(null)
+    // the new ticket (and its sub-tickets) show on their differences at once
+    const next = { ...byKey }
+    for (const x of [t, ...t.subtickets]) if (x.diff_key) next[x.diff_key] = { number: x.number, key: x.key, status: x.status }
+    setByKey(next)
+    toast(t.subtickets.length ? `${t.key} created with ${t.subtickets.length} sub-tickets${skipped ? ` (${skipped} already had one)` : ''}` : `${t.key} created`)
+  }
   return (
     <>
       <Workspace
@@ -60,21 +69,19 @@ function ServerWorkspace({ pid, cid, result, view, registerHandOff }: { pid: str
         storageNote="Saved with this check in the project, on this computer."
         tickets={tickets}
       />
-      {preset && (
-        <TicketDialog
+      {preset?.items ? (
+        <FixListDialog
           pid={pid}
+          checkId={cid}
           people={people}
-          preset={preset}
+          items={preset.items}
+          title={preset.title ?? ''}
+          alreadyTicketed={preset.alreadyTicketed}
           onClose={() => setPreset(null)}
-          onCreated={(t, skipped) => {
-            setPreset(null)
-            // the new ticket (and its sub-tickets) show on their differences at once
-            const next = { ...byKey }
-            for (const x of [t, ...t.subtickets]) if (x.diff_key) next[x.diff_key] = { number: x.number, key: x.key, status: x.status }
-            setByKey(next)
-            toast(t.subtickets.length ? `${t.key} created with ${t.subtickets.length} sub-tickets${skipped ? ` (${skipped} already had one)` : ''}` : `${t.key} created`)
-          }}
+          onCreated={created}
         />
+      ) : (
+        preset && <TicketDialog pid={pid} people={people} preset={preset} onClose={() => setPreset(null)} onCreated={created} />
       )}
     </>
   )

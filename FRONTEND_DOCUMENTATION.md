@@ -89,11 +89,12 @@ React Compiler lint rules that flag patterns the ported code relies on are warni
 code was not changed to satisfy them. `<img>` is used on purpose for the logos (same DOM as before).
 
 ## 13. Sign-in, team and tickets
-- **Session:** the backend sets httpOnly cookies; the frontend holds no token. `contexts/AuthContext.tsx` reads
-  `GET /auth/me` once (`me`: undefined while loading, null when signed out), renews the session every 40 minutes,
-  and `lib/api/client.ts` answers a 401 with one silent `POST /auth/refresh` and the request again; a 401 that stays
-  fires `cqa-signed-out` and the guard (`app/(protected)/layout.tsx`) sends the browser to `/login`. Mock mode skips
-  all of it.
+- **Session (as Centriton):** sign-in, accepting an invite and saving your account answer with a JWT
+  (`access_token`, 5 hours) that `lib/api/client.ts` keeps in localStorage (`cqa_token`) and `apiFetch` sends on
+  every call as `Authorization: Bearer`. `contexts/AuthContext.tsx` reads `GET /auth/me` once when there is a token
+  (`me`: undefined while loading, null when signed out) and swaps the token for a fresh one every 40 minutes
+  (`POST /auth/refresh-token`). Any 401 forgets the token and fires `cqa-signed-out`; the guard
+  (`app/(protected)/layout.tsx`) sends the browser to `/login`. Signing out forgets the token. Mock mode skips all of it.
 - **Pages:** `app/(public)/login`, `app/(public)/accept-invite` (`?token=&type=invite|recovery`; after it, a full page
   load, so the token never stays in the app's links), `/tickets` (mine), `/projects/:pid/tickets`,
   `/projects/:pid/tickets/:n`.

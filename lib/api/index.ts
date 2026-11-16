@@ -1,5 +1,5 @@
 // Every name the Vite app's src/api.ts exported, from one place (`@/lib/api`).
-export { ApiError, SIGNED_OUT, renewSession } from './client'
+export { ApiError, SIGNED_OUT, getToken, renewSession } from './client'
 export { acceptInvite, can, getMe, signIn, signOut, updateMe, ROLES, type Ability, type Me, type Role, type User } from './auth'
 export { inviteMember, listMembers, memberLink, removeMember, setMemberPassword, setMemberRole, type Member } from './members'
 export {
